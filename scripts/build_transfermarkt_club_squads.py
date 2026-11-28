@@ -24,7 +24,7 @@ BAD_CLUBS = {
     "free agent", "unknown", "n/a", "-"
 }
 YOUTH_MARKERS = re.compile(
-    r"(?i)(?:\\bU[- ]?(?:17|18|19|20|21|23)\\b|\\bunder[- ]?(?:17|18|19|20|21|23)\\b|\\byouth\\b|\\bjunior\\b)"
+    r"(?i)(?:\bU[- ]?(?:17|18|19|20|21|23)\b|\bunder[- ]?(?:17|18|19|20|21|23)\b|\byouth\b|\bjunior\b)"
 )
 WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|femenino|femminile|frauen|wfc)")
 
@@ -54,7 +54,7 @@ def clean_player_name(name, full_name):
     if full:
         return full
     raw = clean(name)
-    return re.sub(r"\\s*\\(\\d+\\)$", "", raw).strip()
+    return re.sub(r"\s*\(\d+\)$", "", raw).strip()
 
 
 def download_profiles(path):
