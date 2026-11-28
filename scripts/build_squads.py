@@ -168,7 +168,7 @@ print(f"Built nationality pools for {len(national_pools)} of {len(national_names
 def club_key(value):
     raw = unicodedata.normalize("NFD", str(value or ""))
     raw = "".join(c for c in raw if not unicodedata.combining(c))
-    raw = re.sub(r"\\s+", " ", raw.lower().strip())
+    raw = re.sub(r"\s+", " ", raw.lower().strip())
     special = {
         "barcelona s.c.":"barcelonasc", "barcelona sc":"barcelonasc",
         "nacional":"clubnacionaldefootball", "club nacional de football":"clubnacionaldefootball",
@@ -194,12 +194,12 @@ def club_key(value):
     }
     if raw in special:
         return special[raw]
-    x = re.sub(r"^\\d+\\s*\\.?\\s*", "", raw)
-    x = re.sub(r"^(?:f\\.?c\\.?|a\\.?f\\.?c\\.?|s\\.?l\\.?|s\\.?c\\.?|s\\.?k\\.?|a\\.?c\\.?|a\\.?s\\.?|s\\.?s\\.?|c\\.?f\\.?|r\\.?c\\.?|u\\.?s\\.?|u\\.?c\\.?|s\\.?v\\.?|t\\.?s\\.?g\\.?|v\\.?f\\.?b\\.?|v\\.?f\\.?l\\.?|a\\.?j\\.?|r\\.?s\\.?c\\.?|b\\.?s\\.?c\\.?|f\\.?k\\.?|s\\.?f\\.?c\\.?|s\\.?e\\.?|c\\.?r\\.?|o\\.?g\\.?c\\.?|r\\.?c\\.?d\\.?|c\\.?a\\.?|ssc|acf|c\\.?d\\.?)\\s+", "", x)
-    x = re.sub(r"\\s*\\([^)]*\\)\\s*$", "", x)
-    x = re.sub(r"\\b(?:deportivo|olympique|sportive|stade|clube|club|football|atletico|de|di|and|the|citta|1899|1909|04|alsace|saudi|jeddah|bg|tp|sv|tsg)\\b", "", x)
-    x = re.sub(r"\\b\\d+\\b", "", x)
-    x = re.sub(r"\\s+(?:f\\.?c\\.?|a\\.?f\\.?c\\.?|c\\.?f\\.?|s\\.?c\\.?|a\\.?c\\.?|s\\.?k\\.?|j\\.?k\\.?|cfc|osc|kv|bc|fr|fbpa|ec|sfc|ca|football club|club)\\s*$", "", x)
+    x = re.sub(r"^\d+\s*\.?\s*", "", raw)
+    x = re.sub(r"^(?:f\.?c\.?|a\.?f\.?c\.?|s\.?l\.?|s\.?c\.?|s\.?k\.?|a\.?c\.?|a\.?s\.?|s\.?s\.?|c\.?f\.?|r\.?c\.?|u\.?s\.?|u\.?c\.?|s\.?v\.?|t\.?s\.?g\.?|v\.?f\.?b\.?|v\.?f\.?l\.?|a\.?j\.?|r\.?s\.?c\.?|b\.?s\.?c\.?|f\.?k\.?|s\.?f\.?c\.?|s\.?e\.?|c\.?r\.?|o\.?g\.?c\.?|r\.?c\.?d\.?|c\.?a\.?|ssc|acf|c\.?d\.?)\s+", "", x)
+    x = re.sub(r"\s*\([^)]*\)\s*$", "", x)
+    x = re.sub(r"\b(?:deportivo|olympique|sportive|stade|clube|club|football|atletico|de|di|and|the|citta|1899|1909|04|alsace|saudi|jeddah|bg|tp|sv|tsg)\b", "", x)
+    x = re.sub(r"\b\d+\b", "", x)
+    x = re.sub(r"\s+(?:f\.?c\.?|a\.?f\.?c\.?|c\.?f\.?|s\.?c\.?|a\.?c\.?|s\.?k\.?|j\.?k\.?|cfc|osc|kv|bc|fr|fbpa|ec|sfc|ca|football club|club)\s*$", "", x)
     x = re.sub(r"[^a-z0-9]", "", x)
     aliases = {
         "athletic":"athleticbilbao", "lyon":"lyonnais", "rennes":"rennais",
@@ -260,7 +260,7 @@ if directory_path.exists():
         "unmatched_clubs": unmatched
     }
     pathlib.Path("data/club-squad-coverage.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Historical OpenFootball fallback: {len(latest_by_club)} clubs; {len(covered)}/{len(directory)} directory clubs match a current or historical player source by Matchday club key.", flush=True)
 
