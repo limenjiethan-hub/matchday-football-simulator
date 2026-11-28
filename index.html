@@ -81,6 +81,52 @@ function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function pick(a){return a[rand(0,a.length-1)]}
 const playerRatings={'David Raya':85,'William Saliba':89,'Gabriel Magalhaes':88,'Ben White':84,'Jurrien Timber':85,'Declan Rice':91,'Martin Odegaard':89,'Mikel Merino':84,'Bukayo Saka':91,'Gabriel Martinelli':85,'Viktor Gyokeres':87,'Leandro Trossard':84,'Ethan Nwaneri':78,'Myles Lewis-Skelly':82,'Kai Havertz':84,'Cristhian Mosquera':78,'Riccardo Calafiori':84,'Christian Norgaard':80};
 function squad(t){const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const players=imported[t.name];if(Array.isArray(players)&&players.length>=11){const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');return players.map(p=>{if(typeof p==='string')return p;const name=String(p.name||'').trim();if(Number.isFinite(Number(p.rating)))ratings[name]=Math.max(40,Math.min(99,Number(p.rating)));return name}).filter(Boolean).slice(0,18).map((name,i)=>{return name})}if(t.name==='Arsenal')return ['David Raya','William Saliba','Gabriel Magalhaes','Ben White','Jurrien Timber','Declan Rice','Martin Odegaard','Mikel Merino','Bukayo Saka','Gabriel Martinelli','Viktor Gyokeres','Leandro Trossard','Ethan Nwaneri','Myles Lewis-Skelly','Kai Havertz','Cristhian Mosquera','Riccardo Calafiori','Christian Norgaard'];return null}
+
+let ofbConnectionPromise=null;
+async function openFootballBase(){
+ if(ofbConnectionPromise)return ofbConnectionPromise;
+ ofbConnectionPromise=(async()=>{
+  const base=new URL('https://florentfougeres.github.io/OpenFootballBase/data/');
+  const manifestResponse=await fetch(new URL('manifest.json',base),{cache:'no-cache'});
+  if(!manifestResponse.ok)throw new Error('OpenFootballBase manifest unavailable ('+manifestResponse.status+')');
+  const manifest=await manifestResponse.json();
+  const season=manifest.seasons?.['2026/27']||manifest.seasons?.['2025/26'];
+  if(!season?.files?.squad?.path)throw new Error('No current-season squad file was published.');
+  const duckdb=await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm');
+  const bundle=await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const worker=new Worker(bundle.mainWorker);
+  const db=new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(),worker);
+  await db.instantiate(bundle.mainModule,bundle.pthreadWorker);
+  const fileUrl=new URL(season.files.squad.path,base).href;
+  await db.registerFileURL('matchday-current-squads.parquet',fileUrl,duckdb.DuckDBDataProtocol.HTTP,false);
+  const conn=await db.connect();
+  await conn.query("CREATE VIEW matchday_squads AS SELECT * FROM read_parquet('matchday-current-squads.parquet')");
+  return {conn,season:manifest.seasons['2026/27']?'2026/27':'2025/26',manifest};
+ })().catch(err=>{ofbConnectionPromise=null;throw err});
+ return ofbConnectionPromise;
+}
+async function loadOpenFootballSquad(t){
+ if(t.type!=='club')return false;
+ const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
+ if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
+ const {conn,season}=await openFootballBase();
+ const needle=t.name.toLowerCase().replace(/'/g,"''");
+ const rows=await conn.query("SELECT club, player, shirt_number, position FROM matchday_squads WHERE lower(club) LIKE '%"+needle+"%' ORDER BY shirt_number NULLS LAST, player LIMIT 30");
+ const found=rows.toArray().map(r=>r.toJSON());
+ if(!found.length) return false;
+ const exact=found.filter(r=>String(r.club||'').toLowerCase()===needle);
+ const chosen=exact.length?exact:found;
+ const players=chosen.map(r=>String(r.player||'').trim()).filter(Boolean);
+ const unique=[...new Set(players)];
+ if(unique.length<11)return false;
+ local[t.name]=unique.slice(0,23);
+ localStorage.setItem('matchdaySquads',JSON.stringify(local));
+ const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
+ unique.forEach(name=>{if(!ratings[name])ratings[name]=70});
+ localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
+ t._squadSource='OpenFootballBase '+season;
+ return true;
+}
 function simulate(h,a,style,knockout){
  const lineups=[squad(h),squad(a)];
  if(!lineups[0]||!lineups[1]){alert('A real squad is not loaded for one or both teams. Import both squads as JSON before simulating.');return null}
@@ -202,7 +248,7 @@ function simulate(h,a,style,knockout){
  events.sort((a,b)=>a.minute-b.minute);
  return {goals:score,events,stats:matchStats,lineups,teams:[h,a],extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
 }
-document.getElementById('simulate').onclick=()=>{let h=team(document.getElementById('homeSearch').value,'club'),a=team(document.getElementById('awaySearch').value,'club');if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});};
+document.getElementById('simulate').onclick=async()=>{let h=team(document.getElementById('homeSearch').value,'club'),a=team(document.getElementById('awaySearch').value,'club');if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}const btn=document.getElementById('simulate');btn.disabled=true;const oldLabel=btn.textContent;btn.textContent='LOADING REAL SQUADS…';try{const loaded=await Promise.all([loadOpenFootballSquad(h),loadOpenFootballSquad(a)]);if(!loaded[0]||!loaded[1]){alert('A current squad could not be found for '+(!loaded[0]?h.name:a.name)+'. This team may not have a published squad in OpenFootballBase. National-team squads are not included in this club-squad dataset.');return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});}catch(err){alert('Could not load live squads: '+err.message+'. Check your connection and try again.');}finally{btn.disabled=false;btn.textContent=oldLabel;}};
 function render(m){document.getElementById('homeName').textContent=m.teams[0].name;document.getElementById('awayName').textContent=m.teams[1].name;document.getElementById('score').textContent=m.goals.join(' - ')+(m.penalties&&m.penalties.some(v=>v>0)?' ('+m.penalties.join(' - ')+')':'');document.getElementById('matchStatus').textContent=m.penalties&&m.penalties.some(v=>v>0)?'AFTER PENALTIES':m.periodLabel||'FULL TIME';let [h,a]=m.teams,[x,y]=m.stats;
 document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 ${x.subs+y.subs} substitutions</span><span class="pill">🟥 ${x.reds+y.reds} red cards</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
