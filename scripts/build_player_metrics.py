@@ -283,6 +283,14 @@ def select_leagues():
                 chosen.append(name)
     if not chosen:
         raise RuntimeError("FBref returned no supported competitions.")
+    league_map = sd.FBref._all_leagues()
+    if "Big 5 European Leagues Combined" in chosen:
+        big_five_sources = {"Premier League", "La Liga", "Bundesliga", "Serie A", "Ligue 1"}
+        chosen = [
+            name for name in chosen
+            if name == "Big 5 European Leagues Combined"
+            or league_map.get(name) not in big_five_sources
+        ]
     return chosen[:40]
 
 def read_table(reader, stat_type):
