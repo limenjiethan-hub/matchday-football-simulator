@@ -1,4 +1,4 @@
-const CACHE='matchday-v9';
+const CACHE='matchday-v10';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./clubs-directory.json','./data/squads-2026-27.json','./data/squads-manifest.json','./data/national-squads-2026-11.json'];
 
 self.addEventListener('install',event=>{
