@@ -300,12 +300,12 @@ def main():
                     if old is None or record["minutes"] > old["minutes"]:
                         ratings[alias_key] = record
 
-    season_counts = Counter(record["season"] for record in ratings.values())
+    season_counts = Counter(player["season"] for player in players)
     coverage = {
         "source": "salimt/football-datasets Transfermarkt player_performances and player_profiles",
         "profile_records": profile_rows,
         "performance_records": performance_rows,
-        "players_rated": len({record["player_id"] for record in []}) if False else len({key for key in ratings}),
+        "players_rated": len(players),
         "aliases": len(ratings),
         "players_with_performance": len(players),
         "season_counts": dict(season_counts),
