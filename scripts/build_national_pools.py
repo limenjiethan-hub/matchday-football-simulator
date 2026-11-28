@@ -283,6 +283,61 @@ for team, squad in wiki_results:
         for player in squad:
             bucket.setdefault(norm(player["name"]),player)
 
+# Add real player appearances from the 11footy national-team match dataset.
+# The nations split contains national-team competitions only. For each team, use
+# the most recent international match squads first, then recent prior lineups to
+# build a deeper pool. This remains an appearance-based pool, not a call-up list.
+import zipfile
+nations_zip = pathlib.Path("/tmp/11footy-nations.csv.zip")
+players_zip = pathlib.Path("/tmp/11footy-players.csv.zip")
+urllib.request.urlretrieve(
+    "https://github.com/fm-devlab/11footy-dataset/releases/download/11footy-2026-11-10/nations.csv.zip",
+    nations_zip
+)
+urllib.request.urlretrieve(
+    "https://github.com/fm-devlab/11footy-dataset/releases/download/11footy-2026-11-10/players.csv.zip",
+    players_zip
+)
+nations_dir = pathlib.Path("/tmp/11footy-nations")
+players_dir = pathlib.Path("/tmp/11footy-players")
+nations_dir.mkdir(exist_ok=True)
+players_dir.mkdir(exist_ok=True)
+with zipfile.ZipFile(nations_zip) as z: z.extractall(nations_dir)
+with zipfile.ZipFile(players_zip) as z: z.extractall(players_dir)
+def csv_file(folder, name):
+    hits = list(folder.rglob(name + ".csv"))
+    if not hits: raise SystemExit(f"11footy dataset is missing {name}.csv")
+    return hits[0].as_posix()
+teams_csv = csv_file(nations_dir, "teams")
+matches_csv = csv_file(nations_dir, "matches")
+match_players_csv = csv_file(nations_dir, "match_players")
+players_csv = csv_file(players_dir, "players")
+ncon = duckdb.connect()
+nrows = ncon.execute(f'''
+ SELECT t.name, p.name, mp.position_group, mp.shirt_number, m.local_date
+ FROM read_csv_auto('{match_players_csv}', sample_size=-1) mp
+ JOIN read_csv_auto('{teams_csv}', sample_size=-1) t ON t.team_id=mp.team_id
+ JOIN read_csv_auto('{players_csv}', sample_size=-1) p ON p.player_id=mp.player_id
+ JOIN read_csv_auto('{matches_csv}', sample_size=-1) m ON m.match_id=mp.match_id
+ WHERE t.name IS NOT NULL AND p.name IS NOT NULL
+ ORDER BY t.name, m.local_date DESC, mp.started DESC, mp.shirt_number NULLS LAST
+''').fetchall()
+appearance_pools = {}
+for team_name, player_name, position_group, shirt, match_date in nrows:
+    k = key(team_name)
+    bucket = appearance_pools.setdefault(k, {})
+    player_key = norm(player_name)
+    if player_key in bucket: continue
+    item = {"name": str(player_name), "position": pos(position_group),
+            "source": "11footy recorded national-team match appearance"}
+    if shirt is not None: item["number"] = shirt
+    item["_lastAppearance"] = str(match_date or "")
+    bucket[player_key] = item
+for country, players in appearance_pools.items():
+    bucket = by_team.setdefault(country, {})
+    for player_key, player in players.items():
+        bucket.setdefault(player_key, player)
+
 output = {}
 for team in teams:
     players = list(by_team.get(key(team), {}).values())
