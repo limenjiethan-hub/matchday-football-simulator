@@ -1,0 +1,45 @@
+name: Build Transfermarkt current-club fallback squads
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 6 * * 2"
+  push:
+    paths:
+      - ".github/workflows/build-transfermarkt-club-squads.yml"
+      - "scripts/build_transfermarkt_club_squads.py"
+concurrency:
+  group: matchday-transfermarkt-club-squads
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/matchday-player-profiles.csv
+          key: matchday-transfermarkt-profiles-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            matchday-transfermarkt-profiles-${{ runner.os }}-
+      - name: Validate builder
+        run: python -m py_compile scripts/build_transfermarkt_club_squads.py
+      - name: Build current-club squads and directory
+        run: python scripts/build_transfermarkt_club_squads.py
+      - name: Commit generated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/transfermarkt-club-squads-2026-27.json data/transfermarkt-club-directory.json
+          if git diff --cached --quiet; then
+            echo "Transfermarkt fallback data unchanged"
+          else
+            git commit -m "Update Transfermarkt current-club fallback squads"
+            git pull --rebase origin main
+            git push
+          fi
