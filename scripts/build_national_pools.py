@@ -12,7 +12,10 @@ WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|femenino|femminile|frauen|w
 
 DB = pathlib.Path("/tmp/transfermarkt-datasets.duckdb")
 URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb"
-subprocess.run(["curl", "-fL", "--retry", "3", "--retry-delay", "5", URL, "-o", str(DB)], check=True)
+if not DB.exists() or DB.stat().st_size < 100_000_000:
+    subprocess.run(["curl", "-fL", "--retry", "3", "--retry-delay", "5", URL, "-o", str(DB)], check=True)
+else:
+    print(f"Using cached Transfermarkt database ({DB.stat().st_size:,} bytes).", flush=True)
 
 idx = pathlib.Path("index.html").read_text(encoding="utf-8")
 m = re.search(r"const national = \x60([^\x60]*)\x60", idx)
