@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 import tls_client
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 import soccerdata as sd
 from soccerdata import _config as soccerdata_config
 
@@ -217,12 +217,18 @@ def discover_fbref_leagues():
         if response.status_code != 200:
             raise RuntimeError(f"FBref competitions index returned HTTP {response.status_code}")
         soup = BeautifulSoup(response.text, "lxml")
+        competition_tables = list(soup.select('table[id^="comps"]'))
+        for comment in soup.find_all(string=lambda value: isinstance(value, Comment)):
+            if "league_name" in str(comment) and "<table" in str(comment):
+                competition_tables.extend(
+                    BeautifulSoup(str(comment), "lxml").select('table[id^="comps"]')
+                )
         existing_sources = {
             str(value.get("FBref", "")).strip()
             for value in soccerdata_config.LEAGUE_DICT.values()
         }
         added = 0
-        for table in soup.select('table[id^="comps"]'):
+        for table in competition_tables:
             for row in table.select("tbody tr"):
                 anchor = row.select_one('th[data-stat="league_name"] a')
                 if not anchor:
