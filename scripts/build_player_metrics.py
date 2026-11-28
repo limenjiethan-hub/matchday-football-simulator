@@ -221,7 +221,20 @@ def read_table(reader, stat_type):
 def add_stat_rows(records, frame, stat_type, alias_to_id):
     if frame.empty:
         return
-    for _, row in frame.iterrows():
+    player_col = find_column(frame.columns, "player")
+    team_col = find_column(frame.columns, "team")
+    row_groups = []
+    if player_col is not None:
+        for _, group in frame.groupby(player_col, dropna=False, sort=False):
+            if team_col is not None:
+                aggregate = group[group[team_col].astype(str).str.fullmatch(r"\\s*\\d+\\s+Teams\\s*", case=False)]
+                if not aggregate.empty:
+                    row_groups.append(aggregate.iloc[0])
+                    continue
+            row_groups.extend(row for _, row in group.iterrows())
+    else:
+        row_groups = [row for _, row in frame.iterrows()]
+    for row in row_groups:
         name = player_name(row)
         rid = alias_to_id.get(norm(name))
         if not rid:
@@ -261,7 +274,7 @@ def add_stat_rows(records, frame, stat_type, alias_to_id):
             rec["clean_sheets"] += number(row, "performance cs", "cs")
             rec["keeper_matches"] += number(row, "playing time mp", "mp")
         elif stat_type == "playing_time":
-            pm = number(row, "team success plusminus90", "plusminus90")
+            pm = number(row, "team success +/-90", "team success plusminus90", "plusminus90")
             mins = number(row, "playing time min", "min")
             if mins > 0:
                 rec["plusminus90_weighted"] += pm * mins
