@@ -186,7 +186,7 @@ refreshList();
 function team(name,type){let t=teams.find(x=>x.name.toLowerCase()===name.trim().toLowerCase());return {name:name.trim(),type:t?.type||type}}
 document.getElementById('swap').onclick=()=>{let h=document.getElementById('homeSearch'),a=document.getElementById('awaySearch');[h.value,a.value]=[a.value,h.value]};
 document.getElementById('reset').onclick=()=>{document.getElementById('homeSearch').value='Arsenal';document.getElementById('awaySearch').value='Real Madrid';document.getElementById('match').style.display='none'};
-document.getElementById('squadJson').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const squads=data.squads||data;const saved=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');let count=0;for(const [teamName,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)continue;saved[teamName]=players.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean);for(const p of players){if(typeof p==='object'&&p.name&&Number.isFinite(Number(p.rating)))ratings[p.name]=Math.max(40,Math.min(99,Number(p.rating)));}if(saved[teamName].length>=11)count++;}localStorage.setItem('matchdaySquads',JSON.stringify(saved));localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));alert('Imported squads for '+count+' teams.');}catch(err){alert('Could not read that JSON file. Please check its format.')}e.target.value=''};
+document.getElementById('squadJson').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const squads=data.squads||data;const saved=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');let count=0;for(const [teamName,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)continue;saved[teamName]=players.map(p=>typeof p==='string'?p.trim():String(p.name||'').trim()).filter(Boolean);for(const p of players){if(typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Math.max(40,Math.min(99,Number(p.rating)));if(p.position||p.pos)positions[p.name]=p.position||p.pos;}}if(saved[teamName].length>=11)count++;}localStorage.setItem('matchdaySquads',JSON.stringify(saved));localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));alert('Imported squads for '+count+' teams, including supplied ratings and positions.');}catch(err){alert('Could not read that JSON file. Please check its format.')}e.target.value=''};
 document.getElementById('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const raw=await file.text();let added=[];if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(raw);const squads=data.squads||{};const incoming=data.teams||Object.keys(squads).map(name=>({name,type:'club'}));for(const t of incoming){if(t&&t.name)added.push({name:String(t.name).trim(),type:String(t.type||'club').toLowerCase()==='national'?'national':'club',rating:70})}const old=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');for(const [name,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)throw new Error('Squad for '+name+' needs at least 11 players.');const clean=players.map(p=>typeof p==='string'?{name:p,rating:70,position:'MF'}:{name:String(p.name||'').trim(),rating:Math.max(40,Math.min(99,Number(p.rating)||70)),position:p.position||p.pos||'MF'});if(clean.some(p=>!p.name))throw new Error('Every squad player needs a name.');old[name]=clean}localStorage.setItem('matchdaySquads',JSON.stringify(old));}else{for(const line of raw.split(/\r?\n/).filter(Boolean)){const [name,type='club']=line.split(',');if(name.trim())added.push({name:name.trim(),type:type.trim().toLowerCase()==='national'?'national':'club',rating:70})}}const saved=JSON.parse(localStorage.getItem('matchdayExtra')||'[]');const merged=[...saved,...added];localStorage.setItem('matchdayExtra',JSON.stringify(merged));teams.push(...added);refreshList();alert('Imported '+added.length+' teams and '+(file.name.toLowerCase().endsWith('.json')?Object.keys(JSON.parse(raw).squads||{}).length:0)+' squads.');}catch(err){alert('Import failed: '+err.message)}finally{e.target.value=''}};
 
 function stableHash(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -221,7 +221,26 @@ function selectStartingXI(players){
 function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function pick(a){return a[rand(0,a.length-1)]}
 const playerRatings={'David Raya':85,'William Saliba':89,'Gabriel Magalhaes':88,'Ben White':84,'Jurrien Timber':85,'Declan Rice':91,'Martin Odegaard':89,'Mikel Merino':84,'Bukayo Saka':91,'Gabriel Martinelli':85,'Viktor Gyokeres':87,'Leandro Trossard':84,'Ethan Nwaneri':78,'Myles Lewis-Skelly':82,'Kai Havertz':84,'Cristhian Mosquera':78,'Riccardo Calafiori':84,'Christian Norgaard':80};
-function squad(t){const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const players=imported[t.name];if(Array.isArray(players)&&players.length>=11){const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');return players.map(p=>{if(typeof p==='string')return p;const name=String(p.name||'').trim();if(Number.isFinite(Number(p.rating)))ratings[name]=Math.max(40,Math.min(99,Number(p.rating)));return name}).filter(Boolean).slice(0,18).map((name,i)=>{return name})}if(t.name==='Arsenal')return ['David Raya','William Saliba','Gabriel Magalhaes','Ben White','Jurrien Timber','Declan Rice','Martin Odegaard','Mikel Merino','Bukayo Saka','Gabriel Martinelli','Viktor Gyokeres','Leandro Trossard','Ethan Nwaneri','Myles Lewis-Skelly','Kai Havertz','Cristhian Mosquera','Riccardo Calafiori','Christian Norgaard'];return null}
+function squad(t){
+ const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
+ const players=imported[t.name];
+ if(Array.isArray(players)&&players.length>=11){
+  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
+  const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
+  const clean=players.map(p=>{
+   if(typeof p==='string')return p.trim();
+   const name=String(p.name||'').trim();
+   if(name&&Number.isFinite(Number(p.rating)))ratings[name]=Math.max(40,Math.min(99,Number(p.rating)));
+   if(name&&(p.position||p.pos))positions[name]=p.position||p.pos;
+   return name;
+  }).filter(Boolean).slice(0,23);
+  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
+  localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
+  return clean;
+ }
+ if(t.name==='Arsenal')return ['David Raya','William Saliba','Gabriel Magalhaes','Ben White','Jurrien Timber','Declan Rice','Martin Odegaard','Mikel Merino','Bukayo Saka','Gabriel Martinelli','Viktor Gyokeres','Leandro Trossard','Ethan Nwaneri','Myles Lewis-Skelly','Kai Havertz','Cristhian Mosquera','Riccardo Calafiori','Christian Norgaard'];
+ return null;
+}
 
 let squadIndexPromise=null,squadIndexSeason='2026/27';
 function loadSquadIndex(){
@@ -254,10 +273,10 @@ async function loadOpenFootballSquad(t){
  const index=await loadSquadIndex();
  const needle=clubKey(t.name),names=Object.keys(index);
  const exact=names.find(n=>clubKey(n)===needle);
- const candidates=exact?[exact]:names.filter(n=>clubKey(n).includes(needle)||needle.includes(clubKey(n)));
- if(!candidates.length)return false;
- candidates.sort((x,y)=>Math.abs(clubKey(x).length-needle.length)-Math.abs(clubKey(y).length-needle.length));
- const selected=index[candidates[0]]||[];
+ // Never guess a club from a partial name: "United" must not silently resolve
+ // to the wrong club. Only an exact normalized identity is safe.
+ if(!exact)return false;
+ const selected=index[exact]||[];
  const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}'),positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Number(p.rating);if(p.position)positions[p.name]=p.position}});
