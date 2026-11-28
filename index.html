@@ -441,11 +441,9 @@ async function loadOpenFootballSquad(t){
    const manualName=Object.keys(manual.clubs||{}).find(n=>clubKey(n)===needle);
    const record=manualName?manual.clubs[manualName]:null;
    if(Array.isArray(record)&&record.length){
-    const seen=new Set(selected.map(p=>normalizePlayerName(typeof p==='string'?p:p.name)));
-    const additions=record.filter(p=>{const key=normalizePlayerName(p.name);if(!key||seen.has(key))return false;seen.add(key);return true});
-    selected=[...selected,...additions];
-    source+=(source?' + ':'')+(manual.source||'Official club-published squad');
-    t._squadNote=(manual.source||'Official club-published squad')+' · '+(manual.season||'2026/27')+'.';
+    selected=record;
+    source=manual.source||'Official club-published squad';
+    t._squadNote='Official first-team roster published by FC Iraklis for '+(manual.season||'2026/27')+'.';
    }
   }catch(error){console.warn('Official club roster snapshot:',error)}
  }
