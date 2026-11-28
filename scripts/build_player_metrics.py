@@ -436,10 +436,11 @@ def main():
         print(f"[{index + 1}/{len(leagues)}] FBref {league}", flush=True)
         try:
             reader = sd.FBref(leagues=league, seasons=SEASON_END_YEAR, data_dir=CACHE)
+            before = len(records)
             for stat_type in ("standard", "shooting", "keeper", "misc", "playing_time"):
                 frame = read_table(reader, stat_type)
                 add_stat_rows(records, frame, stat_type, alias_to_id)
-            if records:
+            if len(records) > before:
                 processed.append(league)
         except Exception as exc:
             print(f"  competition skipped: {type(exc).__name__}: {exc}", flush=True)
