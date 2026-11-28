@@ -24,10 +24,14 @@ def key(value):
 
 def canonical_names():
     source = INDEX.read_text(encoding="utf-8")
-    match = re.search(r"const national = `([^\`]*)`\.split\(',\')", source)
-    if not match:
-        raise RuntimeError("Could not read the app's national-team directory")
-    return {key(name): name.strip() for name in match.group(1).split(",")}
+    start = source.find("const national = `")
+    if start < 0:
+        raise RuntimeError("Could not find the app's national-team directory")
+    start += len("const national = `")
+    end = source.find("`", start)
+    if end < 0:
+        raise RuntimeError("Could not finish reading the national-team directory")
+    return {key(name): name.strip() for name in source[start:end].split(",")}
 
 def find_squad_table(soup):
     for table in soup.find_all("table"):
