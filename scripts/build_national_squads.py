@@ -37,12 +37,11 @@ def canonical_names():
 def find_squad_table(soup):
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
-        if not rows:
-            continue
-        headers = [key(c.get_text(" ", strip=True)) for c in rows[0].find_all(["th", "td"])]
-        if "player" in headers and ("pos" in headers or "position" in headers):
-            return table, headers
-    return None, []
+        for row_index, row in enumerate(rows):
+            headers = [key(c.get_text(" ", strip=True)) for c in row.find_all(["th", "td"])]
+            if "player" in headers and ("pos" in headers or "position" in headers):
+                return table, headers, row_index
+    return None, [], -1
 
 def main():
     names = canonical_names()
@@ -83,14 +82,20 @@ def main():
 
     def fetch_one(code, team_name):
         try:
-            response = requests.get(f"{BASE}/nations/{code}/squad", headers={"User-Agent": UA}, timeout=(5, 12))
+            response = None
+            for attempt in range(4):
+                response = requests.get(f"{BASE}/nations/{code}/squad", headers={"User-Agent": UA}, timeout=(5, 15))
+                if response.status_code != 429:
+                    break
+                time.sleep(1.5 * (attempt + 1))
             if response.status_code != 200:
                 return team_name, None, f"{team_name}: HTTP {response.status_code}"
             page = BeautifulSoup(response.text, "html.parser")
-            table, headers = find_squad_table(page)
+            table, headers, header_row = find_squad_table(page)
             if table is None:
-                return team_name, None, f"{team_name}: no published squad table"
-            rows = table.find_all("tr")[1:]
+                title = page.title.get_text(" ", strip=True) if page.title else "no title"
+                return team_name, None, f"{team_name}: no squad table ({title}; tables={len(page.find_all('table'))})"
+            rows = table.find_all("tr")[header_row + 1:]
             squad, seen = [], set()
             player_idx = headers.index("player")
             pos_idx = headers.index("pos") if "pos" in headers else headers.index("position")
@@ -110,10 +115,11 @@ def main():
             return team_name, None, f"{team_name}: {type(exc).__name__}: {exc}"
 
     accepted, failures = 0, []
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         futures = [pool.submit(fetch_one, code, name) for code, name in pages.items()]
         for future in as_completed(futures):
             team_name, squad, failure = future.result()
+            time.sleep(0.2)
             if failure:
                 failures.append(failure)
                 continue
