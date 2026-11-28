@@ -1,0 +1,498 @@
+{
+  "source_note": "Supplemental non-FIFA and historical national-team rosters transcribed from the linked sources. These are dated squad/appearance records, not claims of current call-ups.",
+  "teams": {
+    "Micronesia": {
+      "source": "Oceania Football Confederation, 2015 Pacific Games squad",
+      "url": "https://www.oceaniafootball.com/archives-14395/",
+      "players": [
+        {
+          "name": "Walter Pengelbew",
+          "position": "GK",
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Kacy Alton Olmos",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Mikson Kuka",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Jacob Nam",
+          "position": "DF",
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Ioane Kariti",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Jonathan Garayog",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Javin Kognang",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Franson Simeon",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Mark Jones",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Roger Nakasone",
+          "position": "MF",
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Benjamin Gilmoon",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Scott Rudolph",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "MacArthur James",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Paulis Jeikek",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Devon Figirmow",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Dominic Gadad",
+          "position": "GK",
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Michael Reyes",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        },
+        {
+          "name": "Aaran Bayow",
+          "position": null,
+          "source": "OFC 2015 Pacific Games senior squad"
+        }
+      ]
+    },
+    "Palau": {
+      "source": "List of Palau international footballers, incomplete list as of 23 December 2022",
+      "url": "https://en.wikipedia.org/wiki/List_of_Palau_international_footballers",
+      "players": [
+        {
+          "name": "Stephen Stefano",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Armando Canseco",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Charles Reklai Mitchell",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Christian Etpison Nicolescu",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Mohoshin Miah",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Lamosa Sionetuato",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Robert Victor Bishop Jr.",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Sergio Ngiraingas",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Scott Skebong",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Leif Toribiong",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Youri Ito",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Mechesengel Roman",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Paulus Ngirngesechei",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Malakai Bitu",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Toni Illilau",
+          "source": "Palau senior international player list; position not published"
+        },
+        {
+          "name": "Dexter Decherong",
+          "source": "Palau senior international player list; position not published"
+        }
+      ]
+    },
+    "Western Sahara": {
+      "source": "Western Sahara national football team, squad for May 2023 friendlies",
+      "url": "https://en.wikipedia.org/wiki/Western_Sahara_national_football_team",
+      "players": [
+        {
+          "name": "Mohamed Yeslem",
+          "position": "GK",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Nico Deidih",
+          "position": "DF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Faly Mulay",
+          "position": "DF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Ismail Islem",
+          "position": "DF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "El Ghailani Mohamed Salem",
+          "position": "DF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Kentaui Mohamed Salem",
+          "position": "MF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Jordi Sid Ahmed",
+          "position": "FW",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Brahim Monak",
+          "position": "MF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Ali Radjel Cheikh Bachir",
+          "position": "FW",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Mustapha Tronsno Espinar",
+          "position": "MF",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Osman Daddah",
+          "position": "FW",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Bulahi Nan",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Wanati Khalihina",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Fadili Deich",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Mohammed Elouali",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Ozman Mulay",
+          "position": "GK",
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Ismael Mouloud",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Moulud Sais",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Husein Mohamed",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Salkou Nan",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Malainin Luchaa",
+          "position": null,
+          "source": "Western Sahara May 2023 senior squad"
+        },
+        {
+          "name": "Mohammed Buda",
+          "position": "GK",
+          "source": "Western Sahara May 2023 senior squad"
+        }
+      ]
+    },
+    "Padania": {
+      "source": "Padania Football Association, La Rosa (published squad)",
+      "url": "https://www.padaniafa.it/rosa/",
+      "players": [
+        {
+          "name": "Edoardo Ciancio",
+          "position": "GK",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Alessandro Pessagno",
+          "position": "GK",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Giorgio Belotti",
+          "position": "DF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Nicolò Pavan",
+          "position": "DF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Francesco Del Carro",
+          "position": "DF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Ryad Zaid",
+          "position": "DF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Riccardo Ippolito",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Emanuele Ghezzi",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Tommaso Mutti",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Cristian Bettoni",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Mirko Montalbano",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Leonardo Pozzoni",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Marco Ghirardelli",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Davide Delia",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Luca Gestra",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Daniele Pozzoni",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Alessandro Gandolfo",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Cristian Alvitrez",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Stefano Pozzaglio",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Federico Vada",
+          "position": "MF",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Nicolò Colombo",
+          "position": "FW",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Stanislav Bagirov",
+          "position": "FW",
+          "source": "Padania FA published senior squad"
+        },
+        {
+          "name": "Riccardo Ravasi",
+          "position": "FW",
+          "source": "Padania FA published senior squad"
+        }
+      ]
+    },
+    "Sápmi": {
+      "source": "SVT, FA Sápmi men's national-team roster (May 2022)",
+      "url": "https://www.svt.se/nyheter/sapmi/kris-infor-em-geopolitisk-anledning-ar-svaret-vi-fatt-fran-nice",
+      "players": [
+        {
+          "name": "Alexander Ellingsen",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Wilhelm Dådring",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Eirik Lund Holm",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Sebastian Vigerbäck",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Tor Martin Mienna",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Åke Tornberg",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Yngvar Johansen",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Mads-Aimar Bakkeby",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Benjamin Zakrisson",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Jesper Stokki",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Stein Arne Mannsverk",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Svein Ove Thomassen",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Lauri Samuli Laitila",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Vegard Båtnes Braaten",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "John-Henrik Eriksson",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Jarkko Lahdenmäki",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Johan Ante Eira",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Jesper Nikolaisen Simonsen",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Tuomas Leppäkangas",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Øyvind Garfjell",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        },
+        {
+          "name": "Asgeir Eliassen",
+          "source": "FA Sápmi men's 2022 roster; position not published"
+        }
+      ]
+    }
+  }
+}
