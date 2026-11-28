@@ -155,7 +155,7 @@ footer{color:#8792a7}
 <div class="field"><label>Simulation style</label><select id="style"><option value="balanced">Realistic</option><option value="chaos">High drama</option><option value="low">Low scoring</option></select></div>
 </div>
 <div class="actions"><button class="primary" id="simulate">▶ SIMULATE MATCH</button><button class="secondary" id="swap">⇄ Swap teams</button><button class="secondary" id="reset">Reset</button></div>
-<div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill">Custom teams supported</span></div>
+<div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill">Custom teams supported</span></div>
 <div class="notice">Squad coverage is limited. Matches can only be simulated when both teams have a loaded squad. The simulator will not invent player names to fill missing squads. Player attribute scores are model estimates, not official ratings. The club directory also loads 2,710 historical clubs from the OpenFootball public-domain dataset.</div>
 </section>
 <section class="panel">
@@ -251,7 +251,7 @@ async function loadSquadIndex(season='2026-27'){
 function clubKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\b(fc|afc|cf|sc|ac|f\\.?c\\.?|football club)\\b/g,'').replace(/[^a-z0-9]/g,'')}
 let nationalSquadPromise=null;
 function loadNationalSquads(){
- if(!nationalSquadPromise)nationalSquadPromise=fetch('./data/national-squads-2026-11.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Verified national squad data unavailable ('+r.status+').');return r.json()}).catch(err=>{nationalSquadPromise=null;throw err});
+ if(!nationalSquadPromise)nationalSquadPromise=fetch('./data/national-squads-2026-11.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Verified national squad data unavailable ('+r.status+').');return r.json()}).then(data=>{const count=Object.keys(data.teams||{}).filter(name=>Array.isArray(data.teams[name])&&data.teams[name].length>=11).length;const pill=document.getElementById('nationalSquadCount');if(pill)pill.textContent=count+' verified senior squads / '+teams.filter(t=>t.type==='national').length+' national teams';return data}).catch(err=>{nationalSquadPromise=null;const pill=document.getElementById('nationalSquadCount');if(pill)pill.textContent='Senior squad database unavailable';throw err});
  return nationalSquadPromise;
 }
 async function loadOpenFootballSquad(t){
