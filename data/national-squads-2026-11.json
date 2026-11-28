@@ -107,6 +107,107 @@
         "name": "Morgan Rogers",
         "position": "FW"
       }
+    ],
+    "Singapore": [
+      {
+        "name": "Izwan Mahbud",
+        "position": "GK"
+      },
+      {
+        "name": "Ridhuan Barudin",
+        "position": "GK"
+      },
+      {
+        "name": "Syazwan Buhari",
+        "position": "GK"
+      },
+      {
+        "name": "Hariss Harun",
+        "position": "DF"
+      },
+      {
+        "name": "Joshua Pereira",
+        "position": "DF"
+      },
+      {
+        "name": "Raoul Suhaimi",
+        "position": "DF"
+      },
+      {
+        "name": "Safuwan Baharudin",
+        "position": "DF"
+      },
+      {
+        "name": "Ryhan Stewart",
+        "position": "DF"
+      },
+      {
+        "name": "Lionel Tan",
+        "position": "DF"
+      },
+      {
+        "name": "Darren Teh",
+        "position": "DF"
+      },
+      {
+        "name": "Joel Chew",
+        "position": "MF"
+      },
+      {
+        "name": "Farhan Zulkifli",
+        "position": "MF"
+      },
+      {
+        "name": "Hami Syahin",
+        "position": "MF"
+      },
+      {
+        "name": "Haziq Kamarudin",
+        "position": "MF"
+      },
+      {
+        "name": "Glenn Kweh",
+        "position": "MF"
+      },
+      {
+        "name": "Jacob Mahler",
+        "position": "MF"
+      },
+      {
+        "name": "Kyoga Nakamura",
+        "position": "MF"
+      },
+      {
+        "name": "Saifullah Akbar",
+        "position": "MF"
+      },
+      {
+        "name": "Shah Shahiran",
+        "position": "MF"
+      },
+      {
+        "name": "Song Ui-young",
+        "position": "MF"
+      },
+      {
+        "name": "Harhys Stewart",
+        "position": "MF"
+      },
+      {
+        "name": "Woo Chun Wei",
+        "position": "MF"
+      },
+      {
+        "name": "Ilhan Fandi",
+        "position": "FW"
+      },
+      {
+        "name": "Shawal Anuar",
+        "position": "FW"
+      }
     ]
+  },
+  "sources": {
+    "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting."
   }
 }
