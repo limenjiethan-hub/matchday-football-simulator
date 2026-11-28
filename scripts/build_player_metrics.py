@@ -257,6 +257,11 @@ def discover_fbref_leagues():
         if hasattr(sd.FBref, "_all_leagues_dict"):
             delattr(sd.FBref, "_all_leagues_dict")
         print(f"FBref live competition index: added {added} competitions.", flush=True)
+        try:
+            session.close()
+        except Exception:
+            pass
+        time.sleep(7)
     except Exception as exc:
         print(f"FBref live competition discovery unavailable: {type(exc).__name__}: {exc}", flush=True)
 
