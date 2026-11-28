@@ -32,9 +32,19 @@ jobs:
       - name: Install data tools
         run: |
           pip install "soccerdata==1.8.8" pandas beautifulsoup4
-          pip uninstall -y tls-client || true
-          pip install "python-tls-client==1.0.4"
-          python -c "import tls_client; print('TLS client:', tls_client.__file__)"
+          pip uninstall -y tls-client python-tls-client || true
+          pip install --no-deps "python-tls-client==1.0.5"
+          python - <<'PY'
+          import pathlib, tls_client
+          package = pathlib.Path(tls_client.__file__).parent
+          binaries = list((package / "dependencies").glob("*"))
+          print("TLS client:", tls_client.__file__)
+          print("Bundled native binaries:", [p.name for p in binaries])
+          session = tls_client.Session(client_identifier="chrome_150")
+          response = session.get("https://fbref.com/en/comps/", timeout_seconds=30)
+          print("FBref HTTP status:", response.status_code)
+          session.close()
+          PY
       - name: Validate rating pipeline syntax
         run: python -m py_compile scripts/build_player_metrics.py
       - name: Build player performance ratings and recent form
