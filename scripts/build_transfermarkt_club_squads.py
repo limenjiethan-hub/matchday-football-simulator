@@ -78,31 +78,38 @@ def main():
     skipped = Counter()
     with source_path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        required = {"player_name", "Current club"}
-        if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+        fields = set(reader.fieldnames or [])
+        name_col = next((name for name in ("player_name", "Player", "Name") if name in fields), None)
+        club_col = next((name for name in ("current_club_name", "Current club", "current_club") if name in fields), None)
+        full_name_col = next((name for name in ("full_name", "Full name") if name in fields), None)
+        main_position_col = next((name for name in ("main_position", "player_main_position") if name in fields), None)
+        position_col = next((name for name in ("position", "Position") if name in fields), None)
+        sub_position_col = next((name for name in ("sub_position", "player_sub_position") if name in fields), None)
+        player_id_col = next((name for name in ("player_id", "Player ID") if name in fields), None)
+        if not name_col or not club_col or not (main_position_col or position_col or sub_position_col):
             raise RuntimeError(f"Unexpected player profile schema: {reader.fieldnames}")
         for row in reader:
             profile_rows += 1
-            club = clean(row.get("Current club"))
+            club = clean(row.get(club_col))
             if not club or club.lower() in BAD_CLUBS:
                 skipped["no_current_club"] += 1
                 continue
             if YOUTH_MARKERS.search(club) or WOMEN_MARKERS.search(club):
                 skipped["non_senior_or_womens_team"] += 1
                 continue
-            name = clean_player_name(row.get("player_name"), row.get("Full name"))
+            name = clean_player_name(row.get(name_col), row.get(full_name_col) if full_name_col else None)
             if not name:
                 skipped["no_player_name"] += 1
                 continue
             position = pos_group(
-                row.get("player_main_position"),
-                row.get("Position"),
-                row.get("player_sub_position"),
+                row.get(main_position_col) if main_position_col else None,
+                row.get(position_col) if position_col else None,
+                row.get(sub_position_col) if sub_position_col else None,
             )
             if not position:
                 skipped["unknown_position"] += 1
                 continue
-            player_id = clean(row.get("player_id"))
+            player_id = clean(row.get(player_id_col)) if player_id_col else ""
             key = player_id or (name.casefold() + "|" + position)
             clubs[club][key] = {
                 "name": name,
