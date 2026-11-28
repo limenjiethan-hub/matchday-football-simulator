@@ -179,6 +179,27 @@ import requests
 from bs4 import BeautifulSoup
 
 WIKI_HEADERS = {"User-Agent": "MatchdayFootballSimulator/1.0 (open-source squad data ingestion)"}
+# Use exact Wikipedia page URLs from a worldwide national-team registry.
+wiki_registry_path = pathlib.Path("/tmp/national_teams_registry.json")
+urllib.request.urlretrieve(
+    "https://raw.githubusercontent.com/RobertinoLirusso/football-clubs-worldwide/master/src/assets/json/national_teams.json",
+    wiki_registry_path
+)
+wiki_registry = json.loads(wiki_registry_path.read_text(encoding="utf-8"))
+wiki_urls = {norm(item.get("club_name","")): item.get("wiki_url","")
+             for item in wiki_registry if item.get("club_name") and item.get("wiki_url")}
+wiki_name_aliases = {
+    "southkorea":"korearepublic", "northkorea":"koredpr",
+    "chinapr":"china", "czechia":"czechrepublic", "turkey":"turkiye",
+    "macao":"macau", "drcongo":"democraticrepublicofthecongo",
+    "congo":"republicofthecongo", "stkittsandnevis":"saintkittsandnevis",
+    "stlucia":"saintlucia", "stvincentandthegrenadines":"saintvincentandthegrenadines",
+    "usvirginislands":"unitedstatesvirginislands"
+}
+def registry_wiki_url(team):
+    k = norm(team)
+    return wiki_urls.get(k) or wiki_urls.get(wiki_name_aliases.get(k,""))
+
 def wiki_title(team):
     special = {
         "United States":"United States men's national soccer team",
@@ -207,7 +228,8 @@ def wiki_title(team):
     return special.get(team, f"{team} national football team")
 
 def wiki_squad(team):
-    title = wiki_title(team)
+    page_url = registry_wiki_url(team)
+    title = unquote(page_url.rsplit("/",1)[-1].replace("_"," ")) if page_url else wiki_title(team)
     url = "https://en.wikipedia.org/w/api.php"
     try:
         response = requests.get(url, params={"action":"parse","page":title,"prop":"text","format":"json"},
