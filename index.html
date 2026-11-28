@@ -259,7 +259,13 @@ async function loadOpenFootballSquad(t){
  if(t.type==='national'){
   if((t.season||'2026-27')!=='2026-27')return false;
   const data=await loadNationalSquads();
-  const selected=data.teams&&data.teams[t.name];
+  let selected=data.teams&&data.teams[t.name];
+  let source='Published senior squad · '+data.season;
+  if(!Array.isArray(selected)||selected.length<11){
+   const pools=await fetch('./data/national-player-pools-2026-27.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('National player-pool database unavailable ('+r.status+').');return r.json()});
+   selected=pools.teams&&pools.teams[t.name];
+   source='Nationality-based player pool · '+(pools.season||'2026/27')+' (not an official call-up list)';
+  }
   if(!Array.isArray(selected)||selected.length<11)return false;
   const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
@@ -268,7 +274,7 @@ async function loadOpenFootballSquad(t){
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
   local[t.name]=selected;
   localStorage.setItem('matchdaySquads',JSON.stringify(local));
-  t._squadSource='Verified senior call-up · '+data.season;
+  t._squadSource=source;
   return true;
  }
  const season=t.season||'2026-27';
