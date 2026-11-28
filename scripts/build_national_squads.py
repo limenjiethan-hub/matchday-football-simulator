@@ -35,13 +35,29 @@ def canonical_names():
     return {key(name): name.strip() for name in source[start:end].split(",")}
 
 def find_squad_table(soup):
+    candidates = []
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
+        if rows:
+            candidates.append(rows)
+    role_rows = soup.select('[role="row"]')
+    if role_rows:
+        candidates.append(role_rows)
+    for rows in candidates:
         for row_index, row in enumerate(rows):
-            headers = [key(c.get_text(" ", strip=True)) for c in row.find_all(["th", "td"])]
+            cells = row.find_all(["th", "td"])
+            if not cells:
+                cells = row.select('[role="columnheader"], [role="cell"], [role="gridcell"]')
+            headers = [key(c.get_text(" ", strip=True)) for c in cells]
             if "player" in headers and ("pos" in headers or "position" in headers):
-                return table, headers, row_index
+                return rows, headers, row_index
     return None, [], -1
+
+def row_values(row):
+    cells = row.find_all(["td", "th"])
+    if not cells:
+        cells = row.select('[role="columnheader"], [role="cell"], [role="gridcell"]')
+    return [c.get_text(" ", strip=True) for c in cells]
 
 def main():
     names = canonical_names()
@@ -91,16 +107,16 @@ def main():
             if response.status_code != 200:
                 return team_name, None, f"{team_name}: HTTP {response.status_code}"
             page = BeautifulSoup(response.text, "html.parser")
-            table, headers, header_row = find_squad_table(page)
-            if table is None:
+            rows, headers, header_row = find_squad_table(page)
+            if rows is None:
                 title = page.title.get_text(" ", strip=True) if page.title else "no title"
                 return team_name, None, f"{team_name}: no squad table ({title}; tables={len(page.find_all('table'))})"
-            rows = table.find_all("tr")[header_row + 1:]
+            rows = rows[header_row + 1:]
             squad, seen = [], set()
             player_idx = headers.index("player")
             pos_idx = headers.index("pos") if "pos" in headers else headers.index("position")
             for row in rows:
-                cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
+                cells = row_values(row)
                 if len(cells) <= max(player_idx, pos_idx):
                     continue
                 player, pos = cells[player_idx].strip(), cells[pos_idx].strip().upper()
