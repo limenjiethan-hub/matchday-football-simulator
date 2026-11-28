@@ -7,7 +7,7 @@ are accepted. The script never derives a national team from club nationality.
 import json, pathlib, re, time, unicodedata
 from urllib.parse import urljoin, urlparse
 import requests
-import country_converter as coco
+import pycountry
 from bs4 import BeautifulSoup
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -71,9 +71,11 @@ def main():
     for canonical in names.values():
         code = overrides.get(canonical)
         if not code:
-            converted = coco.convert(names=canonical, to="FIFA", not_found=None)
-            if converted and str(converted).lower() not in {"none", "not found", "nan"}:
-                code = str(converted).lower()
+            try:
+                country = pycountry.countries.lookup(canonical)
+                code = country.alpha_3.lower()
+            except LookupError:
+                code = None
         if code:
             pages[code] = canonical
 
