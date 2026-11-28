@@ -131,10 +131,10 @@ def main():
         for row in reader:
             profile_rows += 1
             player_id = clean(row.get("player_id"))
-            club = clean(row.get("Current club") or row.get("current_club_name") or row.get("current_club"))
+            club = clean(row.get("current_club_name") or row.get("Current club") or row.get("current_club"))
             if not player_id or club.lower() in BAD_CLUBS or WOMEN_MARKERS.search(club) or YOUTH_MARKERS.search(club):
                 continue
-            name = clean(row.get("Full name")) or re.sub(r"\s*\(\d+\)$", "", clean(row.get("player_name"))).strip()
+            name = clean(row.get("full_name") or row.get("Full name")) or re.sub(r"\s*\(\d+\)$", "", clean(row.get("player_name"))).strip()
             if not name:
                 continue
             group = position_group(
