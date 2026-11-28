@@ -294,7 +294,7 @@ function clubKey(s){
  x=x.replace(/\b\d+\b/g,'');
  x=x.replace(/\s+(?:f\.?c\.?|a\.?f\.?c\.?|c\.?f\.?|s\.?c\.?|a\.?c\.?|s\.?k\.?|j\.?k\.?|cfc|osc|kv|bc|fr|fbpa|ec|sfc|ca|football club|club)\s*$/,'');
  x=x.replace(/[^a-z0-9]/g,'');
- const aliases={athletic:'athleticbilbao',lyon:'lyonnais',rennes:'rennais',strasbourg:'racingstrasbourg',racing:'racingavellaneda',corinthians:'corinthianspaulista',lafc:'losangeles',chivasguadalajara:'guadalajara',rajacasablanca:'raja',sanlorenzo:'sanlorenzoalmagro',singaporelioncitysailors:'lioncitysailors'};
+ const aliases={athletic:'athleticbilbao',lyon:'lyonnais',rennes:'rennais',strasbourg:'racingstrasbourg',racing:'racingavellaneda',corinthians:'corinthianspaulista',lafc:'losangeles',chivasguadalajara:'guadalajara',rajacasablanca:'raja',sanlorenzo:'sanlorenzoalmagro',singaporelioncitysailors:'lioncitysailors',bayernmunchen:'bayernmunich',internazionale:'intermilan',inter:'intermilan',psg:'parissaintgermain'};
  return aliases[x]||x;
 }
 let nationalSquadPromise=null;
