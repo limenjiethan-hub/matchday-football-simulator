@@ -4,7 +4,6 @@ on:
     paths:
       - ".github/workflows/build-national-pools.yml"
       - "scripts/build_national_pools.py"
-      - "index.html"
   workflow_dispatch:
 concurrency:
   group: matchday-national-pools
