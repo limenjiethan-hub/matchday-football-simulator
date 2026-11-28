@@ -1,12 +1,6 @@
 name: Build FBref player ratings and form
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "41 5 * * 1"
-  push:
-    paths:
-      - ".github/workflows/build-player-metrics.yml"
-      - "scripts/build_player_metrics.py"
 concurrency:
   group: matchday-player-metrics
   cancel-in-progress: true
