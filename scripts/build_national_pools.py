@@ -274,15 +274,20 @@ def wiki_squad(team):
 
 wiki_results=[]
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-    teams_to_scrape = [team for team in teams if len(by_team.get(key(team),{})) < 11]
-    futures=[executor.submit(wiki_squad,team) for team in teams_to_scrape]
+    # Always check for a published senior-team squad table. A country can have
+    # hundreds of citizenship matches in Transfermarkt while its actual current
+    # squad is only 23-26 players; skipping Wikipedia when the pool already has
+    # 11 names hid those current selections.
+    futures=[executor.submit(wiki_squad,team) for team in teams]
     for future in concurrent.futures.as_completed(futures):
         wiki_results.append(future.result())
 for team, squad in wiki_results:
     if len(squad)>=11:
         bucket=by_team.setdefault(key(team),{})
         for player in squad:
-            bucket.setdefault(norm(player["name"]),player)
+            # Prefer the published squad-table row for the same identity so its
+            # position and source take priority over a generic nationality row.
+            bucket[norm(player["name"])] = player
 
 # Add real player appearances from the 11footy national-team match dataset.
 # The nations split contains national-team competitions only. For each team, use
