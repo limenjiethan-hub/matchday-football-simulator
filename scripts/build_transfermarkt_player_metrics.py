@@ -68,13 +68,23 @@ def season_rank(value):
     parts = re.findall(r"\d{2,4}", clean(value))
     if not parts:
         return 0
-    try:
-        year = int(parts[0])
+
+    def full_year(part):
+        year = int(part)
         if year < 70:
             return 2000 + year
         if year < 100:
             return 1900 + year
         return year
+
+    try:
+        start = full_year(parts[0])
+        if len(parts) == 1:
+            return start * 100
+        end = full_year(parts[1])
+        if end < start:
+            end += 100
+        return start * 100 + (end % 100)
     except ValueError:
         return 0
 
@@ -235,7 +245,7 @@ def main():
     for player in players:
         by_position[player["position"]].append(player)
 
-    ratings = {}
+    rating_candidates = defaultdict(list)
     for position, group in by_position.items():
         fields = {
             "appearances": sorted(p["appearances"] for p in group),
@@ -291,17 +301,29 @@ def main():
             for alias in player["aliases"]:
                 alias_key = norm(alias)
                 if alias_key:
-                    old = ratings.get(alias_key)
-                    if old is None or record["appearances"] > old["appearances"]:
-                        ratings[alias_key] = record
+                    rating_candidates[alias_key].append((player["player_id"], record))
+
+    ratings = {}
+    ambiguous_aliases_excluded = 0
+    rated_player_ids = set()
+    for alias_key, candidates in rating_candidates.items():
+        player_ids = {player_id for player_id, _ in candidates}
+        if len(player_ids) != 1:
+            ambiguous_aliases_excluded += 1
+            continue
+        player_id = next(iter(player_ids))
+        record = max((record for _, record in candidates), key=lambda item: item["appearances"])
+        ratings[alias_key] = record
+        rated_player_ids.add(player_id)
 
     season_counts = Counter(player["season"] for player in players)
     coverage = {
         "source": "salimt/football-datasets Transfermarkt player_performances and player_profiles",
         "profile_records": profile_rows,
         "performance_records": performance_rows,
-        "players_rated": len(players),
+        "players_rated": len(rated_player_ids),
         "aliases": len(ratings),
+        "ambiguous_aliases_excluded": ambiguous_aliases_excluded,
         "players_with_performance": len(players),
         "season_counts": dict(season_counts),
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -315,7 +337,7 @@ def main():
     }
     payload = {
         "source": coverage["source"],
-        "rating_method": "Position-relative seasonal index using goals, assists, minutes, appearances, cards and goalkeeper clean sheets/goals conceded; low-minute ratings shrink toward neutral.",
+        "rating_method": "Position-relative per-appearance seasonal index using goals, assists, appearances, cards and goalkeeper clean sheets/goals conceded; sample-size shrinkage is based on appearances.",
         "coverage": coverage,
         "by_name": ratings,
     }
