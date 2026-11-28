@@ -50,10 +50,14 @@ def parse_number(value):
     s = re.sub(r"[^0-9,.\-]", "", s)
     if not s:
         return 0.0
-    if "." in s and "," not in s:
-        s = s.replace(".", "")
-    elif "," in s and "." not in s:
-        s = s.replace(",", ".")
+    if "," in s and "." in s:
+        if s.rfind(",") > s.rfind("."):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif "," in s:
+        tail = s.rsplit(",", 1)[1]
+        s = s.replace(",", ".") if len(tail) in (1, 2) else s.replace(",", "")
     try:
         return float(s)
     except ValueError:
