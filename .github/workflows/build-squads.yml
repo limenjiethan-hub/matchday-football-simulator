@@ -22,7 +22,7 @@ jobs:
         run: python scripts/build_squads.py
       - name: Commit refreshed squad index
         run: |
-          if git diff --quiet -- data/squads-2026-27.json; then
+          if git ls-files --error-unmatch data/squads-2026-27.json >/dev/null 2>&1 && git diff --quiet -- data/squads-2026-27.json; then
             echo "Squad index unchanged"
           else
             git config user.name "github-actions[bot]"
