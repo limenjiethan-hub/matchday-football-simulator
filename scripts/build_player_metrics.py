@@ -20,7 +20,10 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import pandas as pd
+import tls_client
+from bs4 import BeautifulSoup
 import soccerdata as sd
+from soccerdata import _config as soccerdata_config
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "player-metrics-2026-27.json"
@@ -39,13 +42,18 @@ REEP_FILES = {
 
 LEAGUE_PATTERNS = [
     "Big 5 European Leagues Combined",
-    "Championship", "League One", "League Two",
+    "Championship", "League One", "League Two", "National League",
     "Segunda División", "2. Bundesliga", "Serie B", "Ligue 2",
     "Eredivisie", "Primeira Liga", "Premiership",
     "Major League Soccer", "Brasileirão", "Primera División",
     "Saudi Pro League", "J1 League", "Liga MX",
     "First Division A", "Süper Lig", "Super Lig",
-    "Champions League", "Europa League",
+    "K League 1", "Chinese Super League", "A-League",
+    "Singapore Premier League", "Malaysia Super League",
+    "Egyptian Premier League", "South African Premiership",
+    "Champions League", "Europa League", "Conference League",
+    "Copa América", "Africa Cup of Nations", "Asian Cup",
+    "Gold Cup", "Nations League",
 ]
 
 def norm(value: object) -> str:
@@ -198,6 +206,61 @@ def position_group(value):
         return "FW"
     return "MF"
 
+def discover_fbref_leagues():
+    """Extend soccerdata's small built-in league map from FBref's live competitions index."""
+    try:
+        session = tls_client.Session(
+            client_identifier="chrome_150",
+            random_tls_extension_order=True,
+        )
+        response = session.get("https://fbref.com/en/comps/", timeout_seconds=40)
+        if response.status_code != 200:
+            raise RuntimeError(f"FBref competitions index returned HTTP {response.status_code}")
+        soup = BeautifulSoup(response.text, "lxml")
+        existing_sources = {
+            str(value.get("FBref", "")).strip()
+            for value in soccerdata_config.LEAGUE_DICT.values()
+        }
+        added = 0
+        for table in soup.select('table[id^="comps"]'):
+            for row in table.select("tbody tr"):
+                anchor = row.select_one('th[data-stat="league_name"] a')
+                if not anchor:
+                    continue
+                source_name = anchor.get_text(" ", strip=True)
+                href = anchor.get("href", "")
+                match = re.search(r"/comps/(\d+)/", href)
+                if not source_name or not match or source_name in existing_sources:
+                    continue
+                lower = source_name.lower()
+                if any(term in lower for term in ("women", "u17", "u-17", "u18", "u-18",
+                                                   "u19", "u-19", "u20", "u-20",
+                                                   "u21", "u-21", "u23", "u-23",
+                                                   "youth", "reserve", "academy")):
+                    continue
+                last_cell = row.select_one('[data-stat="last_season"]')
+                last_season = last_cell.get_text(" ", strip=True) if last_cell else ""
+                if not last_season:
+                    continue
+                season_code = (
+                    "multi-year"
+                    if re.search(r"\d{4}[-/]\d{2,4}", last_season)
+                    else "single-year"
+                )
+                canonical = f"FBref-{match.group(1)}-{norm(source_name)}"
+                soccerdata_config.LEAGUE_DICT[canonical] = {
+                    "FBref": source_name,
+                    "season_code": season_code,
+                }
+                existing_sources.add(source_name)
+                added += 1
+        if hasattr(sd.FBref, "_all_leagues_dict"):
+            delattr(sd.FBref, "_all_leagues_dict")
+        print(f"FBref live competition index: added {added} competitions.", flush=True)
+    except Exception as exc:
+        print(f"FBref live competition discovery unavailable: {type(exc).__name__}: {exc}", flush=True)
+
+
 def select_leagues():
     available = list(sd.FBref._all_leagues().keys())
     chosen = []
@@ -208,7 +271,7 @@ def select_leagues():
                 chosen.append(name)
     if not chosen:
         raise RuntimeError("FBref returned no supported competitions.")
-    return chosen[:30]
+    return chosen[:40]
 
 def read_table(reader, stat_type):
     try:
@@ -438,6 +501,7 @@ def build_form(alias_to_id, canonical, names_by_id):
 
 def main():
     canonical, names_by_id, alias_to_id = resolve_reep_aliases()
+    discover_fbref_leagues()
     leagues = select_leagues()
     print(f"FBref competitions selected ({len(leagues)}): {', '.join(leagues)}", flush=True)
 
