@@ -1,0 +1,189 @@
+{
+  "season": "2026/27",
+  "source": "FC Iraklis official squad page",
+  "sourceUrl": "https://iraklis-fc.com/roster/",
+  "clubs": {
+    "POT Iraklis Thessaloniki": [
+      {
+        "name": "Kristian Kushta",
+        "position": "FW",
+        "number": 9,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Panagiotis Panagiotidis",
+        "position": "MF",
+        "number": 20,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Marko Krainz",
+        "position": "MF",
+        "number": 27,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Rasmus Lauritsen",
+        "position": "DF",
+        "number": 44,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Giorgos Giannoutsos",
+        "position": "DF",
+        "number": 94,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Sofian Chakla",
+        "position": "DF",
+        "number": 4,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Giorgos Athanasiadis",
+        "position": "GK",
+        "number": 33,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Panagiotis Tsintotas",
+        "position": "GK",
+        "number": 16,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Praxitelis Vouros",
+        "position": "DF",
+        "number": 2,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Yoel Barcenas",
+        "position": "FW",
+        "number": 10,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Kylian Kaiboue",
+        "position": "MF",
+        "number": 22,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Orestis Tsintonis",
+        "position": "MF",
+        "number": 5,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Giorgos Karakasidis",
+        "position": "GK",
+        "number": 1,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Carles Soria",
+        "position": "DF",
+        "number": 30,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Nikos Anastasiadis",
+        "position": "MF",
+        "number": 17,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Rob Nizet",
+        "position": "DF",
+        "number": 18,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Vasilis Sourlis",
+        "position": "MF",
+        "number": 90,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Elvir Koljic",
+        "position": "FW",
+        "number": 7,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Inigo Sebastian Pina",
+        "position": "DF",
+        "number": 21,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Nemanja Radoja",
+        "position": "MF",
+        "number": 8,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Yohan Roche",
+        "position": "DF",
+        "number": 69,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Carlos Rodriguez",
+        "position": "MF",
+        "number": 6,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Vitor Meer",
+        "position": "DF",
+        "number": 3,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Jakub Hromada",
+        "position": "MF",
+        "number": 14,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Ivan Ivi Lopez",
+        "position": "FW",
+        "number": 11,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Dani Munoz",
+        "position": "DF",
+        "number": 23,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Eulanio Angelo Chipela Gomez Nanu",
+        "position": "DF",
+        "number": 31,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Pedro Marques",
+        "position": "FW",
+        "number": 43,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Adam Zulevic",
+        "position": "FW",
+        "number": 97,
+        "source": "Official FC Iraklis first-team roster"
+      },
+      {
+        "name": "Xande Silva",
+        "position": "FW",
+        "number": 12,
+        "source": "Official FC Iraklis first-team roster"
+      }
+    ]
+  }
+}
