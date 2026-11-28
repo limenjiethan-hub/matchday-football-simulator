@@ -330,6 +330,24 @@ for bucket in by_team.values():
         if player_key in women_profile_names:
             del bucket[player_key]
 
+# Merge sourced supplemental rosters for non-FIFA and CONIFA teams whose
+# players are absent from the global player-profile database. Every record keeps
+# its source and date context; unknown positions remain null rather than guessed.
+supplemental_path = pathlib.Path("data/supplemental-national-pools.json")
+if supplemental_path.exists():
+    supplemental = json.loads(supplemental_path.read_text(encoding="utf-8"))
+    for team, details in supplemental.get("teams", {}).items():
+        bucket = by_team.setdefault(key(team), {})
+        for player in details.get("players", []):
+            name = str(player.get("name", "")).strip()
+            player_key = norm(name)
+            if not player_key:
+                continue
+            entry = {"name": name, "position": pos(player.get("position")) if player.get("position") else None,
+                     "source": player.get("source") or details.get("source") or "Supplemental sourced roster",
+                     "sourceUrl": details.get("url")}
+            bucket.setdefault(player_key, entry)
+
 # Apply Wikipedia squad-table positions and shirt numbers only to known men's
 # senior-team identities with recorded caps/appearances.
 wiki_unmatched = 0
