@@ -81,9 +81,9 @@ document.getElementById('csv').onchange=async e=>{const file=e.target.files[0];i
 
 function stableHash(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function playerProfile(name){
- const raw=stableHash(name),base=64+(raw%19),pos=String((JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}'))[name]||'').toUpperCase();
+ const raw=stableHash(name),base=64+(raw%19),pos=String((JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}'))[name]||'').toUpperCase(),group=positionGroup(pos);
  const variance=n=>((Math.imul(raw^(n*2654435761),1597334677)>>>0)%13)-6;
- const gk=pos==='GK',def=pos==='DF'||pos==='CB'||pos==='LB'||pos==='RB',fw=pos==='FW'||pos==='ST'||pos==='LW'||pos==='RW';
+ const gk=group==='GK',def=group==='DF',fw=group==='FW';
  const attributes={pace:clamp(base+(fw?8:def?0:3)+variance(1)),shooting:clamp(base+(fw?9:gk?-35:0)+variance(2)),passing:clamp(base+(def?2:6)+variance(3)),dribbling:clamp(base+(fw?7:2)+variance(4)),defending:clamp(base+(def?9:gk?-35:0)+variance(5)),physical:clamp(base+variance(6)),goalkeeping:clamp(gk?base+13:8+variance(7))};
  const relevant=gk?attributes.goalkeeping:def?(attributes.defending+attributes.physical+attributes.passing)/3:fw?(attributes.shooting+attributes.pace+attributes.dribbling)/3:(attributes.passing+attributes.dribbling+attributes.physical)/3;
  return {...attributes,overall:Math.round(relevant)};
