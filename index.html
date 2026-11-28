@@ -277,7 +277,7 @@ function squad(t){
    if(name&&p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(Number(p.rating))&&Number(p.rating)>0)ratings[name]=Math.max(1,Math.min(99,Number(p.rating)));
    if(name&&(p.position||p.pos))positions[name]=p.position||p.pos;
    return name;
-  }).filter(Boolean).slice(0,23);
+  }).filter(Boolean);
   localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
   return clean;
