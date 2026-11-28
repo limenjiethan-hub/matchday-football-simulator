@@ -1,0 +1,196 @@
+{
+  "source": "OpenFootballBase",
+  "source_release": "data-1.26.0",
+  "description": "Season-specific club squad snapshots. Source coverage varies by league and season; absent clubs are not assigned invented squads.",
+  "seasons": [
+    {
+      "label": "2000/01",
+      "file": "squads-2000-01.json",
+      "clubs_with_squads": 201,
+      "players": 5881,
+      "bytes": 430878
+    },
+    {
+      "label": "2001/02",
+      "file": "squads-2001-02.json",
+      "clubs_with_squads": 220,
+      "players": 6530,
+      "bytes": 473177
+    },
+    {
+      "label": "2002/03",
+      "file": "squads-2002-03.json",
+      "clubs_with_squads": 238,
+      "players": 6848,
+      "bytes": 502635
+    },
+    {
+      "label": "2003/04",
+      "file": "squads-2003-04.json",
+      "clubs_with_squads": 253,
+      "players": 7206,
+      "bytes": 525103
+    },
+    {
+      "label": "2004/05",
+      "file": "squads-2004-05.json",
+      "clubs_with_squads": 271,
+      "players": 7843,
+      "bytes": 573308
+    },
+    {
+      "label": "2005/06",
+      "file": "squads-2005-06.json",
+      "clubs_with_squads": 290,
+      "players": 8069,
+      "bytes": 588451
+    },
+    {
+      "label": "2006/07",
+      "file": "squads-2006-07.json",
+      "clubs_with_squads": 298,
+      "players": 8606,
+      "bytes": 627633
+    },
+    {
+      "label": "2007/08",
+      "file": "squads-2007-08.json",
+      "clubs_with_squads": 305,
+      "players": 8721,
+      "bytes": 633071
+    },
+    {
+      "label": "2008/09",
+      "file": "squads-2008-09.json",
+      "clubs_with_squads": 313,
+      "players": 8917,
+      "bytes": 655614
+    },
+    {
+      "label": "2009/10",
+      "file": "squads-2009-10.json",
+      "clubs_with_squads": 328,
+      "players": 9788,
+      "bytes": 724029
+    },
+    {
+      "label": "2010/11",
+      "file": "squads-2010-11.json",
+      "clubs_with_squads": 331,
+      "players": 10501,
+      "bytes": 777047
+    },
+    {
+      "label": "2011/12",
+      "file": "squads-2011-12.json",
+      "clubs_with_squads": 365,
+      "players": 11469,
+      "bytes": 852739
+    },
+    {
+      "label": "2012/13",
+      "file": "squads-2012-13.json",
+      "clubs_with_squads": 388,
+      "players": 12195,
+      "bytes": 905381
+    },
+    {
+      "label": "2013/14",
+      "file": "squads-2013-14.json",
+      "clubs_with_squads": 383,
+      "players": 11755,
+      "bytes": 872534
+    },
+    {
+      "label": "2014/15",
+      "file": "squads-2014-15.json",
+      "clubs_with_squads": 388,
+      "players": 11775,
+      "bytes": 873036
+    },
+    {
+      "label": "2015/16",
+      "file": "squads-2015-16.json",
+      "clubs_with_squads": 391,
+      "players": 11849,
+      "bytes": 879390
+    },
+    {
+      "label": "2016/17",
+      "file": "squads-2016-17.json",
+      "clubs_with_squads": 409,
+      "players": 12396,
+      "bytes": 922793
+    },
+    {
+      "label": "2017/18",
+      "file": "squads-2017-18.json",
+      "clubs_with_squads": 431,
+      "players": 13015,
+      "bytes": 963733
+    },
+    {
+      "label": "2018/19",
+      "file": "squads-2018-19.json",
+      "clubs_with_squads": 394,
+      "players": 11869,
+      "bytes": 882052
+    },
+    {
+      "label": "2019/20",
+      "file": "squads-2019-20.json",
+      "clubs_with_squads": 443,
+      "players": 13638,
+      "bytes": 1008745
+    },
+    {
+      "label": "2020/21",
+      "file": "squads-2020-21.json",
+      "clubs_with_squads": 459,
+      "players": 14437,
+      "bytes": 1074196
+    },
+    {
+      "label": "2021/22",
+      "file": "squads-2021-22.json",
+      "clubs_with_squads": 464,
+      "players": 14523,
+      "bytes": 1075609
+    },
+    {
+      "label": "2022/23",
+      "file": "squads-2022-23.json",
+      "clubs_with_squads": 482,
+      "players": 14991,
+      "bytes": 1109718
+    },
+    {
+      "label": "2023/24",
+      "file": "squads-2023-24.json",
+      "clubs_with_squads": 491,
+      "players": 14930,
+      "bytes": 1107018
+    },
+    {
+      "label": "2024/25",
+      "file": "squads-2024-25.json",
+      "clubs_with_squads": 424,
+      "players": 12983,
+      "bytes": 962061
+    },
+    {
+      "label": "2025/26",
+      "file": "squads-2025-26.json",
+      "clubs_with_squads": 407,
+      "players": 12701,
+      "bytes": 942313
+    },
+    {
+      "label": "2026/27",
+      "file": "squads-2026-27.json",
+      "clubs_with_squads": 1184,
+      "players": 34913,
+      "bytes": 2588238
+    }
+  ]
+}
