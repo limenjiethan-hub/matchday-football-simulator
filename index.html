@@ -379,7 +379,8 @@ function simulate(h,a,style,knockout){
    if(onTarget){
      stats[side].sot++;
      const attackerAbility=rating(attacker);
-     const goalChance=quality*2.15+(attackerAbility!==null?(attackerAbility-75)*.003:0);
+     const keeperAbility=rating(keeper);
+     const goalChance=quality*2.15+(attackerAbility!==null?(attackerAbility-75)*.003:0)-(keeperAbility!==null?(keeperAbility-75)*.003:0);
      const goal=Math.random()<Math.max(.01,Math.min(.62,goalChance));
      if(goal){
        score[side]++;stats[side].goals++;
