@@ -319,7 +319,7 @@ function simulate(h,a,style,knockout){
    const onTarget=Math.random()<Math.min(.78,.28+quality*.9);
    if(onTarget){
      stats[side].sot++;
-     const goal=Math.random()<Math.min(.62,quality*2.15+(rating(attacker)-75)*.003);
+     const attackerAbility=rating(attacker);\n     const goalChance=quality*2.15+(attackerAbility!==null?(attackerAbility-75)*.003:0);\n     const goal=Math.random()<Math.max(.01,Math.min(.62,goalChance));
      if(goal){
        score[side]++;stats[side].goals++;
        const assist=Math.random()<.72?pick(active[side].filter(p=>p!==attacker)):null;
@@ -412,7 +412,7 @@ function simulate(h,a,style,knockout){
  const matchStats=stats.map((s,i)=>({
    pos:i===0?possessionHome:100-possessionHome,
    shots:s.shots,sot:s.sot,xg:s.xg.toFixed(2),passes:s.passes,
-   accuracy:Math.round(s.completed/s.passes*100),tackles:s.tackles,
+   accuracy:s.passes?Math.round(s.completed/s.passes*100):0,tackles:s.tackles,
    fouls:s.fouls,corners:s.corners,offsides:s.offsides,saves:s.saves,
    cards:s.yellows,reds:s.reds,subs:s.subs
  }));
@@ -427,7 +427,7 @@ document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
 let keys=[['Possession','pos','%'],['Shots','shots',''],['Shots on target','sot',''],['Expected goals','xg',''],['Passes','passes',''],['Pass accuracy','accuracy','%'],['Tackles','tackles',''],['Fouls','fouls',''],['Corners','corners',''],['Offsides','offsides',''],['Saves','saves',''],['Yellow cards','cards',''],['Red cards','reds',''],['Substitutions','subs','']];
 document.getElementById('stats').innerHTML='<h3>Detailed statistics</h3>'+keys.map(([n,k,u])=>statrow(n,x[k],y[k],u)).join('');
-document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3><p class="tiny muted">Season ${esc((m.teams[i].season||'2026-27').replace('-','/'))} · ${esc(m.teams[i]._squadSource||'User-imported squad')}</p>${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} OVR)</span></div>`).join('')}<p class="tiny muted">Substitutes · player ratings are estimates unless supplied by an imported squad</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
+document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3><p class="tiny muted">Season ${esc((m.teams[i].season||'2026-27').replace('-','/'))} · ${esc(m.teams[i]._squadSource||'User-imported squad')}</p>${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)})</span></div>`).join('')}<p class="tiny muted">Substitutes · ratings appear only when supplied by imported data</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id==='overview'?'block':'none');window.matchdayLatest=m;saveMatchHistory(m)}
 function saveMatchHistory(m){
  const history=JSON.parse(localStorage.getItem('matchdayHistory')||'[]');
