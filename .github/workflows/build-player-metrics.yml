@@ -7,6 +7,9 @@ on:
     paths:
       - ".github/workflows/build-player-metrics.yml"
       - "scripts/build_player_metrics.py"
+concurrency:
+  group: matchday-player-metrics
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
