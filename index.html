@@ -403,19 +403,21 @@ async function loadOpenFootballSquad(t){
  const index=seasonData.clubs||{};
  const needle=clubKey(t.name),names=Object.keys(index);
  const exact=names.find(n=>clubKey(n)===needle);
- // OpenFootballBase remains the preferred season-specific source. For current
- // season gaps only, use the separately labelled Transfermarkt profile fallback.
+ // Combine every sourced player from both datasets for the current season.
+ // OpenFootballBase is preferred for season snapshots; Transfermarkt adds current-club profile records.
  let selected=exact?(index[exact]||[]):[];
- let source='OpenFootballBase '+(seasonData.season||season.replace('-','/'));
- if(selected.length<1&&season==='2026-27'){
+ let source=exact?'OpenFootballBase '+(seasonData.season||season.replace('-','/')):'';
+ if(season==='2026-27'){
   try{
    const fallback=await loadTransfermarktClubSquads();
    const fallbackName=Object.keys(fallback.clubs||{}).find(n=>clubKey(n)===needle);
    const fallbackPlayers=fallbackName?fallback.clubs[fallbackName]:[];
    if(Array.isArray(fallbackPlayers)&&fallbackPlayers.length>0){
-    selected=fallbackPlayers;
-    source='Transfermarkt player-profile snapshot · current-club association (not a confirmed matchday squad)';
-    t._squadNote='Transfermarkt fallback uses current-club profile associations, not an official matchday squad. Source snapshot dates vary by player.';
+    const seen=new Set(selected.map(p=>String(typeof p==='string'?p:p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')));
+    const additions=fallbackPlayers.filter(p=>{const name=String(typeof p==='string'?p:p.name||'').trim();const key=name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true});
+    selected=[...selected,...additions];
+    source+=(source?' + ':'')+'Transfermarkt current-club profile snapshot';
+    t._squadNote='Combined season-specific OpenFootballBase squad records with additional Transfermarkt current-club profile associations. Transfermarkt records are not confirmed matchday selections.';
    }
   }catch(error){console.warn('Transfermarkt current-club fallback:',error)}
  }
