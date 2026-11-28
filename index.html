@@ -224,7 +224,7 @@ function pick(a){return a[rand(0,a.length-1)]}
 const playerRatings={'David Raya':85,'William Saliba':89,'Gabriel Magalhaes':88,'Ben White':84,'Jurrien Timber':85,'Declan Rice':91,'Martin Odegaard':89,'Mikel Merino':84,'Bukayo Saka':91,'Gabriel Martinelli':85,'Viktor Gyokeres':87,'Leandro Trossard':84,'Ethan Nwaneri':78,'Myles Lewis-Skelly':82,'Kai Havertz':84,'Cristhian Mosquera':78,'Riccardo Calafiori':84,'Christian Norgaard':80};
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
- const players=imported[t.name];
+ const players=imported[t.name+'@'+(t.season||'2026-27')]||imported[t.name];
  if(Array.isArray(players)&&players.length>=11){
   const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
@@ -270,8 +270,8 @@ async function loadOpenFootballSquad(t){
   t._squadSource='Verified senior call-up · '+data.season;
   return true;
  }
- if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
  const season=t.season||'2026-27';
+ if(Array.isArray(local[t.name+'@'+season])&&local[t.name+'@'+season].length>=11)return true;
  const seasonData=await loadSquadIndex(season);
  const index=seasonData.clubs||{};
  const needle=clubKey(t.name),names=Object.keys(index);
@@ -285,7 +285,7 @@ async function loadOpenFootballSquad(t){
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Number(p.rating);if(p.position)positions[p.name]=p.position}});
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
  if(uniqueNames.length<11)return false;
- local[t.name]=selected.slice(0,23);
+ local[t.name+'@'+season]=selected.slice(0,23);
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
  t._squadSource='OpenFootballBase '+(seasonData.season||season.replace('-','/'));
  return true;
