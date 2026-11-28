@@ -156,11 +156,11 @@ footer{color:#8792a7}
 </div>
 <div class="actions"><button class="primary" id="simulate">▶ SIMULATE MATCH</button><button class="secondary" id="swap">⇄ Swap teams</button><button class="secondary" id="reset">Reset</button></div>
 <div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="clubSquadCount">Checking current club squads…</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill">Custom teams supported</span></div>
-<div class="notice">Squad coverage is limited. Matches can only be simulated when both teams have a loaded squad. The simulator will not invent player names to fill missing squads. Player attribute scores are model estimates, not official ratings. The club directory also loads 2,710 historical clubs from the OpenFootball public-domain dataset.</div>
+<div class="notice">Squad coverage is limited. Matches can only be simulated when both teams have a loaded squad. The simulator will not invent player names to fill missing squads. Player ratings are shown only when supplied by imported data; otherwise players are marked Unrated. The club directory also loads 2,710 historical clubs from the OpenFootball public-domain dataset.</div>
 </section>
 <section class="panel">
 <div class="row" style="justify-content:space-between"><div><div class="kicker">Global directory</div><h2 style="margin-bottom:4px">Add teams to your world</h2></div><label class="secondary" style="padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:800">Import teams / squads<input id="csv" type="file" accept=".csv,.txt,.json,application/json" hidden></label></div>
-<p class="tiny muted">Matchday automatically loads available 2026/27 club squads from OpenFootballBase when you simulate. You can also import a CSV team directory or override squads with JSON. JSON format: <code>{"squads":{"Arsenal":[{"name":"Player Name","rating":85}]}}</code>. Each squad needs at least 11 named players. Player ratings are optional and are estimates unless supplied by a reliable source.</p><label class="secondary" style="display:inline-block;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:800">Optional: import / override squad JSON<input id="squadJson" type="file" accept=".json,application/json" hidden></label>
+<p class="tiny muted">Matchday loads available season-partitioned club squads from OpenFootballBase. Coverage is incomplete and is not FIFA-verified. You can also import a CSV team directory or override squads with JSON. JSON format: <code>{"squads":{"Arsenal":[{"name":"Player Name","rating":85}]}}</code>. Each squad needs at least 11 named players. Player ratings are optional and are estimates unless supplied by a reliable source.</p><label class="secondary" style="display:inline-block;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:800">Optional: import / override squad JSON<input id="squadJson" type="file" accept=".json,application/json" hidden></label>
 </section>
 <section id="match" class="panel" style="display:none">
 <div class="kicker">Live match centre</div><h2>Full-time report</h2><div class="scoreboard"><div class="status" id="matchStatus">FULL TIME</div><div class="scoreline"><div class="clubname" id="homeName"></div><div class="score" id="score">0 - 0</div><div class="clubname" id="awayName"></div></div><div class="tiny" style="color:#c4ccda;margin-top:8px">90 minutes · Simulated match</div></div>
@@ -190,14 +190,10 @@ document.getElementById('reset').onclick=()=>{document.getElementById('homeSearc
 document.getElementById('squadJson').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const squads=data.squads||data;const saved=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');let count=0;for(const [teamName,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)continue;saved[teamName]=players.map(p=>typeof p==='string'?p.trim():String(p.name||'').trim()).filter(Boolean);for(const p of players){if(typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Math.max(40,Math.min(99,Number(p.rating)));if(p.position||p.pos)positions[p.name]=p.position||p.pos;}}if(saved[teamName].length>=11)count++;}localStorage.setItem('matchdaySquads',JSON.stringify(saved));localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));alert('Imported squads for '+count+' teams, including supplied ratings and positions.');}catch(err){alert('Could not read that JSON file. Please check its format.')}e.target.value=''};
 document.getElementById('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const raw=await file.text();let added=[];if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(raw);const squads=data.squads||{};const incoming=data.teams||Object.keys(squads).map(name=>({name,type:'club'}));for(const t of incoming){if(t&&t.name)added.push({name:String(t.name).trim(),type:String(t.type||'club').toLowerCase()==='national'?'national':'club',rating:70})}const old=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');for(const [name,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)throw new Error('Squad for '+name+' needs at least 11 players.');const clean=players.map(p=>typeof p==='string'?{name:p,rating:70,position:'MF'}:{name:String(p.name||'').trim(),rating:Math.max(40,Math.min(99,Number(p.rating)||70)),position:p.position||p.pos||'MF'});if(clean.some(p=>!p.name))throw new Error('Every squad player needs a name.');old[name]=clean}localStorage.setItem('matchdaySquads',JSON.stringify(old));}else{for(const line of raw.split(/\r?\n/).filter(Boolean)){const [name,type='club']=line.split(',');if(name.trim())added.push({name:name.trim(),type:type.trim().toLowerCase()==='national'?'national':'club',rating:70})}}const saved=JSON.parse(localStorage.getItem('matchdayExtra')||'[]');const merged=[...saved,...added];localStorage.setItem('matchdayExtra',JSON.stringify(merged));teams.push(...added);refreshList();alert('Imported '+added.length+' teams and '+(file.name.toLowerCase().endsWith('.json')?Object.keys(JSON.parse(raw).squads||{}).length:0)+' squads.');}catch(err){alert('Import failed: '+err.message)}finally{e.target.value=''}};
 
-function stableHash(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function playerProfile(name){
- const raw=stableHash(name),base=64+(raw%19),pos=String((JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}'))[name]||'').toUpperCase(),group=positionGroup(pos);
- const variance=n=>((Math.imul(raw^(n*2654435761),1597334677)>>>0)%13)-6;
- const gk=group==='GK',def=group==='DF',fw=group==='FW';
- const attributes={pace:clamp(base+(fw?8:def?0:3)+variance(1)),shooting:clamp(base+(fw?9:gk?-35:0)+variance(2)),passing:clamp(base+(def?2:6)+variance(3)),dribbling:clamp(base+(fw?7:2)+variance(4)),defending:clamp(base+(def?9:gk?-35:0)+variance(5)),physical:clamp(base+variance(6)),goalkeeping:clamp(gk?base+13:8+variance(7))};
- const relevant=gk?attributes.goalkeeping:def?(attributes.defending+attributes.physical+attributes.passing)/3:fw?(attributes.shooting+attributes.pace+attributes.dribbling)/3:(attributes.passing+attributes.dribbling+attributes.physical)/3;
- return {...attributes,overall:Math.round(relevant)};
+function playerRating(name){
+ const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
+ const value=Number(saved[name]||playerRatings[name]);
+ return Number.isFinite(value)&&value>0?value:null;
 }
 function clamp(n){return Math.max(1,Math.min(99,Math.round(n)))}
 function positionGroup(raw){
@@ -212,8 +208,8 @@ function selectStartingXI(players){
  const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
  const groups={GK:[],DF:[],MF:[],FW:[]};
  for(const p of players)groups[positionGroup(posMap[p])].push(p);
- const strength=p=>Number(saved[p]||playerRatings[p]||playerProfile(p).overall);
- for(const g of Object.keys(groups))groups[g].sort((a,b)=>strength(b)-strength(a));
+ const strength=p=>playerRating(p);
+ for(const g of Object.keys(groups))groups[g].sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  const xi=[...groups.GK.slice(0,1),...groups.DF.slice(0,4),...groups.MF.slice(0,3),...groups.FW.slice(0,3)];
  const used=new Set(xi);for(const p of players){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
  return [...xi,...players.filter(p=>!used.has(p))];
@@ -221,7 +217,7 @@ function selectStartingXI(players){
 
 function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function pick(a){return a[rand(0,a.length-1)]}
-const playerRatings={'David Raya':85,'William Saliba':89,'Gabriel Magalhaes':88,'Ben White':84,'Jurrien Timber':85,'Declan Rice':91,'Martin Odegaard':89,'Mikel Merino':84,'Bukayo Saka':91,'Gabriel Martinelli':85,'Viktor Gyokeres':87,'Leandro Trossard':84,'Ethan Nwaneri':78,'Myles Lewis-Skelly':82,'Kai Havertz':84,'Cristhian Mosquera':78,'Riccardo Calafiori':84,'Christian Norgaard':80};
+const playerRatings={};
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  const players=imported[t.name+'@'+(t.season||'2026-27')]||imported[t.name];
@@ -239,7 +235,6 @@ function squad(t){
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
   return clean;
  }
- if(t.name==='Arsenal')return ['David Raya','William Saliba','Gabriel Magalhaes','Ben White','Jurrien Timber','Declan Rice','Martin Odegaard','Mikel Merino','Bukayo Saka','Gabriel Martinelli','Viktor Gyokeres','Leandro Trossard','Ethan Nwaneri','Myles Lewis-Skelly','Kai Havertz','Cristhian Mosquera','Riccardo Calafiori','Christian Norgaard'];
  return null;
 }
 
@@ -261,12 +256,7 @@ async function loadOpenFootballSquad(t){
   const data=await loadNationalSquads();
   let selected=data.teams&&data.teams[t.name];
   let source='Published senior squad · '+data.season;
-  if(!Array.isArray(selected)||selected.length<11){
-   const poolKey=String(t.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-   const pools=await fetch('./data/national-pools/'+poolKey+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Preloaded player pool for '+t.name+' unavailable ('+r.status+').');return r.json()});
-   selected=pools.players;
-   source='Preloaded national-team player pool · '+(pools.season||'2026/27')+' (source labels identify historical appearances, citizenship or other records; not an official call-up list)';
-  }
+
   if(!Array.isArray(selected)||selected.length<11)return false;
   const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
@@ -306,11 +296,12 @@ function simulate(h,a,style,knockout){
  const lineups=[squad(h),squad(a)];
  if(!lineups[0]||!lineups[1]){alert('A real squad is not loaded for one or both teams. Import both squads as JSON before simulating.');return null}
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
- const profile=name=>playerProfile(name);
- const rating=name=>Number(ratings[name]||playerRatings[name]||profile(name).overall);
+ const rating=name=>playerRating(name);
  const starting=lines=>selectStartingXI(lines);
  lineups[0]=starting(lineups[0]);lineups[1]=starting(lineups[1]);
- const strength=lineups[0].slice(0,11).reduce((n,p)=>n+rating(p),0)/11-lineups[1].slice(0,11).reduce((n,p)=>n+rating(p),0)/11;
+ const averageRating=lines=>{const values=lines.slice(0,11).map(rating).filter(v=>v!==null);return values.length?values.reduce((a,b)=>a+b,0)/values.length:null};
+ const hRating=averageRating(lineups[0]),aRating=averageRating(lineups[1]);
+ const strength=hRating!==null&&aRating!==null?hRating-aRating:0;
  const roster=[lineups[0].slice(),lineups[1].slice()], active=[lineups[0].slice(0,11),lineups[1].slice(0,11)];
  const events=[],score=[0,0],penalties=[0,0],stats=[0,1].map(()=>({shots:0,sot:0,goals:0,xg:0,saves:0,corners:0,fouls:0,offsides:0,yellows:0,reds:0,tackles:0,passes:0,completed:0,subs:0,possessionMinutes:0}));
  const sentOff=[false,false],bookings=[{},{}],usedSubs=[0,0],injured=[false,false];
@@ -322,7 +313,8 @@ function simulate(h,a,style,knockout){
    const opp=1-side,team=side===0?h:a,keeper=active[opp][0];
    const attacker=pick(active[side].slice(1)),defence=pick(active[opp].slice(1));
    stats[side].shots++;
-   const quality=Math.max(.015,Math.min(.72,(.045+Math.random()*.25+(rating(attacker)-75)*.003-(rating(defence)-75)*.0015)*(phase==='counter'?1.12:1)));
+   const attackRating=rating(attacker),defenceRating=rating(defence);
+   const quality=Math.max(.015,Math.min(.72,(.045+Math.random()*.25+(attackRating!==null&&defenceRating!==null?(attackRating-defenceRating)*.0015:0))*(phase==='counter'?1.12:1)));
    stats[side].xg+=quality;
    const onTarget=Math.random()<Math.min(.78,.28+quality*.9);
    if(onTarget){
@@ -401,7 +393,8 @@ function simulate(h,a,style,knockout){
    for(let i=0;i<5;i++){
      for(let side=0;side<2;side++){
        const taker=pick(active[side].slice(1));
-       const success=Math.random()<Math.max(.55,Math.min(.88,.73+(rating(taker)-75)*.006));
+       const takerRating=rating(taker);
+       const success=Math.random()<Math.max(.55,Math.min(.88,.73+(takerRating!==null?(takerRating-75)*.006:0)));
        if(success)penalties[side]++;
        add(121+i*2+side,side,success?'⚽':'❌','Penalty '+(i+1)+' · '+taker,success?'Penalty scored':'Penalty missed','penalty');
      }
@@ -428,7 +421,7 @@ function simulate(h,a,style,knockout){
  return {goals:score,events,stats:matchStats,lineups,teams:[h,a],extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
 }
 document.getElementById('simulate').onclick=async()=>{let h=team(document.getElementById('homeSearch').value,document.getElementById('homeType').value,document.getElementById('homeSeason').value),a=team(document.getElementById('awaySearch').value,document.getElementById('awayType').value,document.getElementById('awaySeason').value);if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}if(!h.known||!a.known){alert('Choose teams from the directory, or import them first.');return}const btn=document.getElementById('simulate');btn.disabled=true;const oldLabel=btn.textContent;btn.textContent='LOADING REAL SQUADS…';try{const loaded=await Promise.all([loadOpenFootballSquad(h),loadOpenFootballSquad(a)]);if(!loaded[0]||!loaded[1]){alert('A current squad could not be found for '+(!loaded[0]?h.name:a.name)+'. This team may not have a published squad in OpenFootballBase. A verified senior call-up list is not yet available for this national team.');return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});}catch(err){alert('Could not load live squads: '+err.message+'. Check your connection and try again.');}finally{btn.disabled=false;btn.textContent=oldLabel;}};
-function ratingForDisplay(name){const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');return Number(saved[name]||playerRatings[name]||playerProfile(name).overall)}
+function ratingForDisplay(name){const value=playerRating(name);return value===null?'Unrated':value+' OVR'}
 function render(m){document.getElementById('homeName').textContent=m.teams[0].name;document.getElementById('awayName').textContent=m.teams[1].name;document.getElementById('score').textContent=m.goals.join(' - ')+(m.penalties&&m.penalties.some(v=>v>0)?' ('+m.penalties.join(' - ')+')':'');document.getElementById('matchStatus').textContent=m.penalties&&m.penalties.some(v=>v>0)?'AFTER PENALTIES':m.periodLabel||'FULL TIME';let [h,a]=m.teams,[x,y]=m.stats;
 document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 ${x.subs+y.subs} substitutions</span><span class="pill">🟥 ${x.reds+y.reds} red cards</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
