@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install duckdb requests beautifulsoup4 country_converter
+      - run: pip install duckdb requests beautifulsoup4 pycountry
       - name: Build every published season
         run: python scripts/build_squads.py
       - name: Refresh published senior national-team squads
