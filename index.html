@@ -46,7 +46,7 @@ footer{text-align:center;color:#8a91a0;font-size:11px;padding:10px}
 </div>
 <div class="actions"><button class="primary" id="simulate">▶ SIMULATE MATCH</button><button class="secondary" id="swap">⇄ Swap teams</button><button class="secondary" id="reset">Reset</button></div>
 <div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill">Custom teams supported</span></div>
-<div class="notice">Squad coverage is limited. Matches can only be simulated when both teams have a loaded squad. The simulator will not invent player names to fill missing squads.</div>
+<div class="notice">Squad coverage is limited. Matches can only be simulated when both teams have a loaded squad. The simulator will not invent player names to fill missing squads. The club directory also loads 2,710 historical clubs from the OpenFootball public-domain dataset.</div>
 </section>
 <section class="panel">
 <div class="row" style="justify-content:space-between"><div><div class="kicker">Global directory</div><h2 style="margin-bottom:4px">Add teams to your world</h2></div><label class="secondary" style="padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:800">Import CSV<input id="csv" type="file" accept=".csv,.txt" hidden></label></div>
@@ -66,6 +66,7 @@ const moreClubs = `Accrington Stanley,AFC Wimbledon,Barrow,Barnet,Bristol Rovers
 const extraNational = `American Samoa,Samoa,Northern Mariana Islands,Kiribati,Tuvalu,Micronesia,Palau,Marshall Islands,Greenland,Zanzibar,Western Sahara,Catalonia,Basque Country,Padania,Sápmi`.split(',').map(name=>({name:name.trim(),type:'national',rating:65}));
 const extra = JSON.parse(localStorage.getItem('matchdayExtra')||'[]');
 let teams=[...national,...extraNational,...clubNames,...moreClubs,...extra];
+fetch('./clubs-directory.json').then(r=>{if(!r.ok)throw new Error('directory unavailable');return r.json()}).then(data=>{const merged=[...teams,...(data.clubs||[])];const unique=new Map();for(const club of merged){const key=club.name.toLocaleLowerCase();if(!unique.has(key))unique.set(key,club)}teams=[...unique.values()];refreshList()}).catch(()=>{});
 const datalist=document.getElementById('teamsList');
 function refreshList(){let side=document.activeElement&&document.activeElement.id.startsWith('away')?'away':'home';let type=document.getElementById(side+'Type').value;let q=document.getElementById(side+'Search').value.toLowerCase();let filtered=teams.filter(t=>(type==='all'||t.type===type)&&(!q||t.name.toLowerCase().includes(q)));datalist.innerHTML=filtered.slice(0,5000).map(t=>`<option value="${esc(t.name)}"></option>`).join('');document.getElementById('nationalCount').textContent=`${teams.filter(t=>t.type==='national').length} national & recognised teams`;document.getElementById('clubCount').textContent=`${teams.filter(t=>t.type==='club').length} clubs in directory`}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
