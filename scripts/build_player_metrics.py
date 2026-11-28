@@ -497,7 +497,7 @@ def main():
             "competitions_processed": len(processed),
             "competitions": processed,
             "reep_matched_players": len(ratings),
-            "players_with_form": len(form),
+            "players_with_form": sum(1 for rid in ratings if rid in form),
             "name_aliases": len(by_name),
             "ambiguous_aliases_excluded": len(ambiguous),
         },
