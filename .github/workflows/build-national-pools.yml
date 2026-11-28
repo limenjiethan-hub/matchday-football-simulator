@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install database engine
-        run: pip install duckdb
+        run: pip install duckdb pandas beautifulsoup4 lxml requests
       - name: Build national player pools from international records
         run: python scripts/build_national_pools.py
       - name: Commit generated national database
