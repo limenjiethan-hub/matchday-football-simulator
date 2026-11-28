@@ -417,8 +417,8 @@ async function loadOpenFootballSquad(t){
    const fallbackName=Object.keys(fallback.clubs||{}).find(n=>clubKey(n)===needle);
    const fallbackPlayers=fallbackName?fallback.clubs[fallbackName]:[];
    if(Array.isArray(fallbackPlayers)&&fallbackPlayers.length>0){
-    const seen=new Set(selected.map(p=>String(typeof p==='string'?p:p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')));
-    const additions=fallbackPlayers.filter(p=>{const name=String(typeof p==='string'?p:p.name||'').trim();const key=name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true});
+    const seen=new Set(selected.map(p=>normalizePlayerName(typeof p==='string'?p:p.name)));
+    const additions=fallbackPlayers.filter(p=>{const name=String(typeof p==='string'?p:p.name||'').trim();const key=normalizePlayerName(name);if(!key||seen.has(key))return false;seen.add(key);return true});
     selected=[...selected,...additions];
     source+=(source?' + ':'')+'Transfermarkt current-club profile snapshot';
     t._squadNote='Combined season-specific OpenFootballBase squad records with additional Transfermarkt current-club profile associations. Transfermarkt records are not confirmed matchday selections.';
