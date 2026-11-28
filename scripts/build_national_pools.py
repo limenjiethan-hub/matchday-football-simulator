@@ -340,7 +340,7 @@ for team, squad in wiki_results:
         if not existing:
             wiki_unmatched += 1
             continue
-        has_senior_record = bool(existing.get("lastInternationalAppearance")) or int(existing.get("internationalCaps") or 0) > 0
+        has_senior_record = bool(existing.get("lastInternationalAppearance"))
         if not has_senior_record:
             wiki_unmatched += 1
             continue
