@@ -16,8 +16,7 @@ PROFILE_URL = "https://raw.githubusercontent.com/salimt/football-datasets/main/d
 DATA = Path("data")
 SQUADS_OUT = DATA / "transfermarkt-club-squads-2026-27.json"
 DIRECTORY_OUT = DATA / "transfermarkt-club-directory.json"
-MIN_PLAYERS = 11
-MAX_PLAYERS = 30
+MIN_PLAYERS = 1
 
 BAD_CLUBS = {
     "retired", "without club", "without a club", "no club",
@@ -108,9 +107,8 @@ def main():
                 row.get(position_col) if position_col else None,
                 row.get(sub_position_col) if sub_position_col else None,
             )
-            if not position:
-                skipped["unknown_position"] += 1
-                continue
+            # Keep every named player even when the source has no recognised position.
+            # Missing positions remain null; the simulator must not invent one.
             player_id = clean(row.get(player_id_col)) if player_id_col else ""
             key = player_id or (name.casefold() + "|" + position)
             clubs[club][key] = {
@@ -130,7 +128,7 @@ def main():
             position_order.get(player["position"], 9),
             player["name"].casefold(),
         ))
-        output_clubs[club] = players[:MAX_PLAYERS]
+        output_clubs[club] = players
 
     total_players = sum(len(players) for players in output_clubs.values())
     coverage = {
@@ -139,13 +137,14 @@ def main():
         "clubs_with_11_plus_players": len(output_clubs),
         "players_in_fallback_squads": total_players,
         "minimum_players_per_club": MIN_PLAYERS,
-        "maximum_players_per_club": MAX_PLAYERS,
+        "maximum_players_per_club": None,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "limitations": [
             "Current-club profile associations, not official matchday squad lists.",
             "Source snapshot dates vary by player and are not supplied consistently.",
             "OpenFootballBase season-specific squads take precedence.",
             "No player ability ratings are invented from profile data.",
+        "No arbitrary 30-player cap is applied; every eligible named player in the source export is retained.",
         ],
         "skipped_records": dict(skipped),
     }
