@@ -29,5 +29,6 @@ jobs:
             echo "Squad database unchanged"
           else
             git commit -m "Update season-partitioned club squad database"
+            git pull --rebase origin main
             git push
           fi
