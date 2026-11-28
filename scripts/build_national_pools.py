@@ -22,7 +22,7 @@ m = re.search(r"const national = \x60([^\x60]*)\x60", idx)
 if not m:
     raise SystemExit("National team directory not found")
 teams = [x.strip() for x in m.group(1).split(",") if x.strip()]
-extra_match = re.search(r"const extraNational = \\x60([^\\x60]*)\\x60", idx)
+extra_match = re.search(r"const extraNational = \x60([^\x60]*)\x60", idx)
 if extra_match:
     teams.extend(x.strip() for x in extra_match.group(1).split(",") if x.strip())
 teams = list(dict.fromkeys(teams))
