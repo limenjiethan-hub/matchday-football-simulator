@@ -28,7 +28,7 @@ BAD_CLUBS = {
 YOUTH_MARKERS = re.compile(
     r"(?i)(?:\bU[- ]?(?:15|16|17|18|19|20|21|23)\b|\bunder[- ]?(?:15|16|17|18|19|20|21|23)\b|\b(?:youth|junior|primavera|reserve|reserves|academy|development squad|second team)\b|\bB[- ]?team\b|\b(?:B|II|2)\b$|\b(?:Sevilla\s+Atl[eé]tico|Real\s+Madrid\s+Castilla|Juventus\s+Next\s+Gen|Milan\s+Futuro|Barcelona\s+Atl[eè]tic)\b)"
 )
-WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|femenino|femminile|frauen|wfc)")
+WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|feminin|feminino|femminile|frauen|wfc)")
 
 
 def clean(value):
