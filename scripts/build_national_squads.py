@@ -79,41 +79,47 @@ def main():
         if code:
             pages[code] = canonical
 
-    accepted = 0
-    failures = []
-    for code, team_name in sorted(pages.items(), key=lambda x: x[1]):
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def fetch_one(code, team_name):
         try:
-            response = SESSION.get(f"{BASE}/nations/{code}/squad", timeout=25)
+            response = requests.get(f"{BASE}/nations/{code}/squad", headers={"User-Agent": UA}, timeout=(5, 12))
             if response.status_code != 200:
-                failures.append(f"{team_name}: HTTP {response.status_code}")
-                continue
+                return team_name, None, f"{team_name}: HTTP {response.status_code}"
             page = BeautifulSoup(response.text, "html.parser")
             table, headers = find_squad_table(page)
             if table is None:
-                failures.append(f"{team_name}: no published squad table")
-                continue
+                return team_name, None, f"{team_name}: no published squad table"
             rows = table.find_all("tr")[1:]
             squad, seen = [], set()
+            player_idx = headers.index("player")
+            pos_idx = headers.index("pos") if "pos" in headers else headers.index("position")
             for row in rows:
                 cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
-                if len(cells) <= max(headers.index("player"), headers.index("pos") if "pos" in headers else headers.index("position")):
+                if len(cells) <= max(player_idx, pos_idx):
                     continue
-                player = cells[headers.index("player")].strip()
-                pos_idx = headers.index("pos") if "pos" in headers else headers.index("position")
-                pos = cells[pos_idx].strip().upper()
-                if not player or key(player) in seen or pos not in {"GK","DF","MF","FW"}:
+                player, pos = cells[player_idx].strip(), cells[pos_idx].strip().upper()
+                if not player or key(player) in seen or pos not in {"GK", "DF", "MF", "FW"}:
                     continue
                 seen.add(key(player))
                 squad.append({"name": player, "position": pos})
             if len(squad) < 11:
-                failures.append(f"{team_name}: only {len(squad)} listed players")
+                return team_name, None, f"{team_name}: only {len(squad)} listed players"
+            return team_name, squad, None
+        except Exception as exc:
+            return team_name, None, f"{team_name}: {type(exc).__name__}: {exc}"
+
+    accepted, failures = 0, []
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        futures = [pool.submit(fetch_one, code, name) for code, name in pages.items()]
+        for future in as_completed(futures):
+            team_name, squad, failure = future.result()
+            if failure:
+                failures.append(failure)
                 continue
             teams[team_name] = squad
-            sources[team_name] = f"ScoutBase senior squad snapshot, accessed from /nations/{code}/squad; positions and player list transcribed from published current-squad table."
+            sources[team_name] = "ScoutBase senior squad snapshot, current squad table; position and player list transcribed from published team page."
             accepted += 1
-            time.sleep(0.25)
-        except Exception as exc:
-            failures.append(f"{team_name}: {type(exc).__name__}: {exc}")
     payload = {
         "season": "November 2026",
         "source": "ScoutBase senior national-team squad snapshots; The FA and FAS announcements retained where no ScoutBase update is available.",
