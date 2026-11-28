@@ -363,13 +363,21 @@ payload = {
     "season": "2026/27",
     "source": [
         "Transfermarkt-derived global player database: current national-team association and international caps",
-        "OpenFootballBase club squad nationality records as a secondary fallback"
+        "11footy national-team match lineups: historical recorded appearances, prioritized by recency",
+        "Wikipedia national-team squad tables where available",
+        "Supplemental Transfermarkt player profiles and OpenFootballBase club nationality records"
     ],
-    "data_type": "preloaded national-team player pools; source affiliation is not a live official call-up list",
+    "data_type": "preloaded player pools. International appearances and squad-table records are sourced; citizenship-only and birthplace-only entries are explicitly labelled and are not official call-ups.",
     "coverage": {"directory_teams": len(teams), "teams_with_players": sum(bool(v) for v in output.values()),
                  "teams_with_starting_xi": sum(len(v) >= 11 for v in output.values()),
                  "player_records": sum(len(v) for v in output.values())},
     "teams": output
 }
 old_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",",":")), encoding="utf-8")
-print(json.dumps(payload["coverage"]))
+missing_teams = [team for team, players in output.items() if not players]
+under_xi = {team: len(players) for team, players in output.items() if 0 < len(players) < 11}
+coverage_report = {"coverage": payload["coverage"], "missing_teams": missing_teams, "under_11": under_xi}
+pathlib.Path("data/national-player-pools-coverage.json").write_text(
+    json.dumps(coverage_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
+print(json.dumps(coverage_report, ensure_ascii=False))
