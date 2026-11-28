@@ -375,6 +375,18 @@ payload = {
     "teams": output
 }
 old_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",",":")), encoding="utf-8")
+# Write one small file per national team so mobile browsers can load only the
+# selected sides instead of downloading and parsing the entire global pool.
+pool_dir = pathlib.Path("data/national-pools")
+pool_dir.mkdir(parents=True, exist_ok=True)
+for team, players in output.items():
+    pool_file = pool_dir / (norm(team) + ".json")
+    pool_file.write_text(
+        json.dumps({"team": team, "season": payload["season"], "players": players},
+                   ensure_ascii=False, separators=(",",":")),
+        encoding="utf-8"
+    )
+
 missing_teams = [team for team, players in output.items() if not players]
 under_xi = {team: len(players) for team, players in output.items() if 0 < len(players) < 11}
 coverage_report = {"coverage": payload["coverage"], "missing_teams": missing_teams, "under_11": under_xi}
