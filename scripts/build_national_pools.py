@@ -329,7 +329,7 @@ for team_name, player_name, position_group, shirt, match_date in nrows:
     player_key = norm(player_name)
     if player_key in bucket: continue
     item = {"name": str(player_name), "position": pos(position_group),
-            "source": "11footy recorded national-team match appearance"}
+            "source": "11footy recorded national-team match appearance", "lastInternationalAppearance": str(match_date or "")}
     if shirt is not None: item["number"] = shirt
     item["_lastAppearance"] = str(match_date or "")
     bucket[player_key] = item
@@ -339,9 +339,25 @@ for country, players in appearance_pools.items():
         bucket.setdefault(player_key, player)
 
 output = {}
+def source_priority(player):
+    source = str(player.get("source",""))
+    if "Wikipedia national-team squad" in source: return 0
+    if "current national-team affiliation" in source: return 1
+    if "11footy recorded national-team" in source: return 2
+    if "country of citizenship" in source or "supplemental profile citizenship" in source: return 3
+    if "club nationality" in source: return 4
+    if "born in this country" in source or "supplemental birthplace" in source: return 5
+    return 6
+
 for team in teams:
     players = list(by_team.get(key(team), {}).values())
-    players.sort(key=lambda p: ({"GK":0,"DF":1,"MF":2,"FW":3}.get(p["position"],4), -int(p.get("internationalCaps",0)), p["name"]))
+    players.sort(key=lambda p: (
+        source_priority(p),
+        -int(str(p.get("lastInternationalAppearance","")).replace("-","") or 0),
+        {"GK":0,"DF":1,"MF":2,"FW":3}.get(p["position"],4),
+        -int(p.get("internationalCaps",0)),
+        p["name"]
+    ))
     output[team] = players[:60]
 payload = {
     "season": "2026/27",
