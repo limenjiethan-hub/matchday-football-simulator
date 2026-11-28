@@ -8,7 +8,7 @@ import json, pathlib, re, subprocess, unicodedata
 from urllib.parse import unquote
 import duckdb
 
-WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|femenino|femminile|frauen|wfc)")
+WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|feminin|feminino|femminile|frauen|wfc)")
 
 DB = pathlib.Path("/tmp/transfermarkt-datasets.duckdb")
 URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb"
