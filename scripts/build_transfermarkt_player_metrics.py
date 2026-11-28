@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PROFILE_URL = "https://raw.githubusercontent.com/salimt/football-datasets/main/datalake/transfermarkt/player_profiles/player_profiles.csv"
-PERFORMANCE_URL = "https://raw.githubusercontent.com/salimt/football-datasets/main/datalake/transfermarkt/player_performances/player_performances.csv"
+PERFORMANCE_URL = "https://media.githubusercontent.com/media/salimt/football-datasets/main/datalake/transfermarkt/player_performances/player_performances.csv"
 PROFILE_PATH = Path("/tmp/matchday-player-profiles.csv")
 PERFORMANCE_PATH = Path("/tmp/matchday-player-performances.csv")
 OUTPUT = Path("data/transfermarkt-player-metrics-2026-27.json")
