@@ -189,7 +189,8 @@ urllib.request.urlretrieve(
 wiki_registry = json.loads(wiki_registry_path.read_text(encoding="utf-8"))
 wiki_urls = {norm(item.get("club_name","")): item.get("wiki_url","")
              for item in wiki_registry if item.get("club_name") and item.get("wiki_url")}
-wiki_urls["federatedstatesofmicronesia"] = "https://en.wikipedia.org/wiki/Federated_States_of_Micronesia_national_under-23_football_team"\nwiki_name_aliases = {
+wiki_urls["federatedstatesofmicronesia"] = "https://en.wikipedia.org/wiki/Federated_States_of_Micronesia_national_under-23_football_team"
+wiki_name_aliases = {
     "southkorea":"korearepublic", "northkorea":"koredpr",
     "chinapr":"china", "czechia":"czechrepublic", "turkey":"turkiye",
     "macao":"macau", "drcongo":"democraticrepublicofthecongo",
