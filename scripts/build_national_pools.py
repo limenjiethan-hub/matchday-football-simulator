@@ -170,6 +170,96 @@ for country, players in old.get("teams", {}).items():
             "source": "club nationality record; not a verified national-team selection"
         })
 
+# Pull each national side's latest published senior squad table from Wikipedia,
+# using the same source pattern as the open-source Seleccion viewer. This is the
+# broadest fallback for countries missing from player-profile nationality exports.
+import concurrent.futures, io, time
+import pandas as pd
+import requests
+from bs4 import BeautifulSoup
+
+WIKI_HEADERS = {"User-Agent": "MatchdayFootballSimulator/1.0 (open-source squad data ingestion)"}
+def wiki_title(team):
+    special = {
+        "United States":"United States men's national soccer team",
+        "Australia":"Australia men's national soccer team",
+        "Canada":"Canada men's national soccer team",
+        "Sweden":"Sweden men's national football team",
+        "Republic of Ireland":"Republic of Ireland national football team",
+        "China PR":"China national football team",
+        "South Korea":"South Korea national football team",
+        "North Korea":"North Korea national football team",
+        "DR Congo":"DR Congo national football team",
+        "Chinese Taipei":"Chinese Taipei national football team",
+        "Turkey":"Turkey national football team",
+        "Cape Verde":"Cape Verde national football team",
+        "Curaçao":"Curaçao national football team",
+        "Hong Kong":"Hong Kong national football team",
+        "Macau":"Macau national football team",
+        "Tahiti":"Tahiti national football team",
+        "England":"England national football team",
+        "Scotland":"Scotland national football team",
+        "Wales":"Wales national football team",
+        "Northern Ireland":"Northern Ireland national football team",
+        "Kosovo":"Kosovo national football team",
+        "Palestine":"Palestine national football team",
+    }
+    return special.get(team, f"{team} national football team")
+
+def wiki_squad(team):
+    title = wiki_title(team)
+    url = "https://en.wikipedia.org/w/api.php"
+    try:
+        response = requests.get(url, params={"action":"parse","page":title,"prop":"text","format":"json"},
+                                headers=WIKI_HEADERS, timeout=25)
+        if response.status_code != 200: return team, []
+        data = response.json()
+        html = data.get("parse",{}).get("text",{}).get("*","")
+        if not html: return team, []
+        soup = BeautifulSoup(html,"html.parser")
+        for table in soup.find_all("table"):
+            try:
+                frames = pd.read_html(io.StringIO(str(table)))
+            except Exception:
+                continue
+            if not frames: continue
+            df = frames[0]
+            if isinstance(df.columns,pd.MultiIndex):
+                df.columns = [" ".join(str(y) for y in x if str(y)!="nan").strip() for x in df.columns]
+            cols = {str(x).strip().lower():x for x in df.columns}
+            player_col = next((v for k,v in cols.items() if "player" in k),None)
+            caps_col = next((v for k,v in cols.items() if "cap" in k),None)
+            if player_col is None or caps_col is None: continue
+            pos_col = next((v for k,v in cols.items() if k in ("pos","position") or "position" in k),None)
+            number_col = next((v for k,v in cols.items() if k in ("no.","no","number","squad no.") or "number" in k),None)
+            result=[]
+            for _, row in df.iterrows():
+                name = str(row.get(player_col,"")).strip()
+                if not name or name.lower() in ("nan","player"): continue
+                name = re.sub(r"\\s*\\[[^]]*\\]","",name).strip()
+                entry={"name":name,"position":pos(row.get(pos_col,"MF") if pos_col else "MF"),
+                       "source":"Wikipedia national-team squad table"}
+                if number_col:
+                    try: entry["number"]=int(float(row[number_col]))
+                    except Exception: pass
+                result.append(entry)
+            if len(result)>=11:
+                return team, result
+        return team, []
+    except Exception:
+        return team, []
+
+wiki_results=[]
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+    futures=[executor.submit(wiki_squad,team) for team in teams]
+    for future in concurrent.futures.as_completed(futures):
+        wiki_results.append(future.result())
+for team, squad in wiki_results:
+    if len(squad)>=11:
+        bucket=by_team.setdefault(key(team),{})
+        for player in squad:
+            bucket.setdefault(norm(player["name"]),player)
+
 output = {}
 for team in teams:
     players = list(by_team.get(key(team), {}).values())
