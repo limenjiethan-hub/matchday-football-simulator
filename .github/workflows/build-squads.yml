@@ -24,7 +24,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/squads-*.json data/squads-manifest.json data/national-player-pools-2026-27.json
+          git add -f data/squads-*.json data/squads-manifest.json data/national-player-pools-2026-27.json data/historical-club-squads.json data/club-squad-coverage.json
           if git diff --cached --quiet; then
             echo "Club squad database unchanged"
           else
