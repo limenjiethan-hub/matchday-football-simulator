@@ -134,7 +134,7 @@ def main():
     coverage = {
         "source": "salimt/football-datasets Transfermarkt player_profiles export",
         "profile_records_read": profile_rows,
-        "clubs_with_11_plus_players": len(output_clubs),
+        "clubs_with_players": len(output_clubs),
         "players_in_fallback_squads": total_players,
         "minimum_players_per_club": MIN_PLAYERS,
         "maximum_players_per_club": None,
