@@ -205,9 +205,104 @@
         "name": "Shawal Anuar",
         "position": "FW"
       }
+    ],
+    "Malaysia": [
+      {
+        "name": "Haziq Nadzli",
+        "position": "GK"
+      },
+      {
+        "name": "Haziq Aiman Esa",
+        "position": "GK"
+      },
+      {
+        "name": "Suhaimi Husin",
+        "position": "GK"
+      },
+      {
+        "name": "Quentin Cheng",
+        "position": "DF"
+      },
+      {
+        "name": "Rodney Celvin Akwensivie",
+        "position": "DF"
+      },
+      {
+        "name": "Ubaidullah Shamsul Fazili",
+        "position": "DF"
+      },
+      {
+        "name": "Azam Azmi Murad",
+        "position": "DF"
+      },
+      {
+        "name": "Daniel Ting",
+        "position": "DF"
+      },
+      {
+        "name": "Dion Cools",
+        "position": "DF"
+      },
+      {
+        "name": "Safwan Mazlan",
+        "position": "DF"
+      },
+      {
+        "name": "Dominic Tan",
+        "position": "DF"
+      },
+      {
+        "name": "Ariff Farhan Md Isa",
+        "position": "DF"
+      },
+      {
+        "name": "Ryan Lambert",
+        "position": "MF"
+      },
+      {
+        "name": "Safawi Rasid",
+        "position": "MF"
+      },
+      {
+        "name": "Ahmad Haziq Kutty Abba",
+        "position": "MF"
+      },
+      {
+        "name": "Endrick dos Santos",
+        "position": "MF"
+      },
+      {
+        "name": "Syafiq Ahmad",
+        "position": "MF"
+      },
+      {
+        "name": "Romel Morales",
+        "position": "FW"
+      },
+      {
+        "name": "G. Pavithran",
+        "position": "FW"
+      },
+      {
+        "name": "Paulo Josue",
+        "position": "FW"
+      },
+      {
+        "name": "Fergus Tierney",
+        "position": "FW"
+      },
+      {
+        "name": "Richard Chin",
+        "position": "FW"
+      },
+      {
+        "name": "Ramadhan Saifullah",
+        "position": "FW"
+      }
     ]
   },
   "sources": {
-    "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting."
+    "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting.",
+    "Malaysia": "Football Association of Malaysia's 3 November 2026 squad announcement for China and Yemen, updated with five replacements after six Selangor FC withdrawals on 9 November 2026; The Star and Bernama reporting."
   }
 }
