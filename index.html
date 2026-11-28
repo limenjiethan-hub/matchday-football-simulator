@@ -267,7 +267,7 @@ async function loadPlayerMetrics(){
 function playerRatingSource(name){const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';return playerRatingSources[key]||'Unrated'}
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
- const players=imported[t.name+'@'+(t.season||'2026-27')]||imported[t.name];
+ const season=t.season||'2026-27';const players=imported[t.name+'@'+season+'@full-v2']||imported[t.name+'@'+season]||imported[t.name];
  if(Array.isArray(players)&&players.length>=11){
   const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
