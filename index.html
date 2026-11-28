@@ -218,7 +218,8 @@ function selectStartingXI(players){
  for(const g of Object.keys(groups))groups[g].sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  const xi=[...groups.GK.slice(0,1),...groups.DF.slice(0,4),...groups.MF.slice(0,3),...groups.FW.slice(0,3)];
  const used=new Set(xi);for(const p of players){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
- return [...xi,...players.filter(p=>!used.has(p))];
+ const bench=players.filter(p=>!used.has(p)).sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
+ return [...xi,...bench];
 }
 
 function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
