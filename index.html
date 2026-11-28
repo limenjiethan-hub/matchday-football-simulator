@@ -267,7 +267,34 @@ async function loadSquadIndex(season='2026-27'){
  if(!squadIndexPromises[season])squadIndexPromises[season]=fetch('./data/squads-'+season+'.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('No published club-squad partition exists for '+season.replace('-','/')+'.');return r.json()}).catch(err=>{delete squadIndexPromises[season];throw err});
  return squadIndexPromises[season].then(data=>{const pill=document.getElementById('clubSquadCount');if(pill){const clubs=Object.values(data.clubs||{});const playerCount=clubs.reduce((sum,players)=>sum+(Array.isArray(players)?players.length:0),0);pill.textContent=clubs.length.toLocaleString()+' clubs · '+playerCount.toLocaleString()+' player records ('+(data.season||season.replace('-','/'))+')'}return data});
 }
-function clubKey(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(?:football club|afc|fc|cf|sc|ac)\b|f\.?c\.?/g,'').replace(/[^a-z0-9]/g,'')}
+function clubKey(s){
+ const raw=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+ const special={
+  'barcelona s.c.':'barcelonasc','barcelona sc':'barcelonasc',
+  'nacional':'clubnacionaldefootball','club nacional de football':'clubnacionaldefootball',
+  'club nacional':'clubnacional','c.d. nacional':'cdnacional','cd nacional':'cdnacional',
+  'atletico nacional':'atleticonacional',
+  'al hilal':'alhilalsfc','al hilal sfc':'alhilalsfc','al hilal club (omdurman)':'alhilalomdurman',
+  'universidad catolica':'clubdeportivouniversidadcatolica',
+  'club deportivo universidad catolica':'clubdeportivouniversidadcatolica',
+  'c.d. universidad catolica (ecuador)':'cduniversidadcatolicaecuador',
+  'cd universidad catolica (ecuador)':'cduniversidadcatolicaecuador',
+  'liverpool':'liverpoolengland','liverpool f.c.':'liverpoolengland',
+  'liverpool f.c. (montevideo)':'liverpoolmontevideo',
+  'club libertad':'clublibertad','libertad':'clublibertad',
+  'libertad f.c. (ecuador)':'libertadecuador'
+ };
+ if(special[raw])return special[raw];
+ let x=raw.replace(/^\d+\s*\.?\s*/,'');
+ x=x.replace(/^(?:f\.?c\.?|a\.?f\.?c\.?|s\.?l\.?|s\.?c\.?|s\.?k\.?|a\.?c\.?|a\.?s\.?|s\.?s\.?|c\.?f\.?|r\.?c\.?|u\.?s\.?|u\.?c\.?|s\.?v\.?|t\.?s\.?g\.?|v\.?f\.?b\.?|v\.?f\.?l\.?|a\.?j\.?|r\.?s\.?c\.?|b\.?s\.?c\.?|f\.?k\.?|s\.?f\.?c\.?|s\.?e\.?|c\.?r\.?|o\.?g\.?c\.?|r\.?c\.?d\.?|c\.?a\.?|ssc|acf|c\.?d\.?)\s+/,'');
+ x=x.replace(/\s*\([^)]*\)\s*$/,'');
+ x=x.replace(/\b(?:deportivo|olympique|sportive|stade|clube|club|football|atletico|de|di|and|the|citta|1899|1909|04|alsace|saudi|jeddah|bg|tp|sv|tsg)\b/g,'');
+ x=x.replace(/\b\d+\b/g,'');
+ x=x.replace(/\s+(?:f\.?c\.?|a\.?f\.?c\.?|c\.?f\.?|s\.?c\.?|a\.?c\.?|s\.?k\.?|j\.?k\.?|cfc|osc|kv|bc|fr|fbpa|ec|sfc|ca|football club|club)\s*$/,'');
+ x=x.replace(/[^a-z0-9]/g,'');
+ const aliases={athletic:'athleticbilbao',lyon:'lyonnais',rennes:'rennais',strasbourg:'racingstrasbourg',racing:'racingavellaneda',corinthians:'corinthianspaulista',lafc:'losangeles',chivasguadalajara:'guadalajara',rajacasablanca:'raja',sanlorenzo:'sanlorenzoalmagro',singaporelioncitysailors:'lioncitysailors'};
+ return aliases[x]||x;
+}
 let nationalSquadPromise=null;
 function nationalPoolSlug(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 const nationalPoolCache={};
