@@ -155,7 +155,7 @@ footer{color:#8792a7}
 <div class="field"><label>Simulation style</label><select id="style"><option value="balanced">Realistic</option><option value="chaos">High drama</option><option value="low">Low scoring</option></select></div>
 </div>
 <div class="actions"><button class="primary" id="simulate">▶ SIMULATE MATCH</button><button class="secondary" id="swap">⇄ Swap teams</button><button class="secondary" id="reset">Reset</button></div>
-<div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill">Custom teams supported</span></div>
+<div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="clubSquadCount">Checking current club squads…</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill">Custom teams supported</span></div>
 <div class="notice">Squad coverage is limited. Matches can only be simulated when both teams have a loaded squad. The simulator will not invent player names to fill missing squads. Player attribute scores are model estimates, not official ratings. The club directory also loads 2,710 historical clubs from the OpenFootball public-domain dataset.</div>
 </section>
 <section class="panel">
@@ -246,7 +246,7 @@ function squad(t){
 const squadIndexPromises={};
 async function loadSquadIndex(season='2026-27'){
  if(!squadIndexPromises[season])squadIndexPromises[season]=fetch('./data/squads-'+season+'.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('No published club-squad partition exists for '+season.replace('-','/')+'.');return r.json()}).catch(err=>{delete squadIndexPromises[season];throw err});
- return squadIndexPromises[season];
+ return squadIndexPromises[season].then(data=>{const pill=document.getElementById('clubSquadCount');if(pill&&season==='2026-27')pill.textContent=Object.keys(data.clubs||{}).length+' clubs with published squads';return data});
 }
 function clubKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\b(fc|afc|cf|sc|ac|f\\.?c\\.?|football club)\\b/g,'').replace(/[^a-z0-9]/g,'')}
 let nationalSquadPromise=null;
