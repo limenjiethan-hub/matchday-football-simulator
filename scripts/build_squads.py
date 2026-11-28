@@ -165,6 +165,65 @@ print(f"Built nationality pools for {len(national_pools)} of {len(national_names
 # Build a latest-known historical roster index for clubs that are absent from
 # the selected season. This is a clearly labelled fallback, never presented as
 # a current registration list.
+def club_key(value):
+    raw = unicodedata.normalize("NFD", str(value or ""))
+    raw = "".join(c for c in raw if not unicodedata.combining(c))
+    raw = re.sub(r"\\s+", " ", raw.lower().strip())
+    special = {
+        "barcelona s.c.":"barcelonasc", "barcelona sc":"barcelonasc",
+        "nacional":"clubnacionaldefootball", "club nacional de football":"clubnacionaldefootball",
+        "club nacional":"clubnacional", "c.d. nacional":"cdnacional", "cd nacional":"cdnacional",
+        "atletico nacional":"atleticonacional",
+        "al hilal":"alhilalsfc", "al hilal sfc":"alhilalsfc", "al hilal club (omdurman)":"alhilalomdurman",
+        "al-hilal":"alhilalsfc", "al-hilal sfc":"alhilalsfc", "al-hilal club (omdurman)":"alhilalomdurman",
+        "al ahli":"alahlisfc", "al-ahli":"alahlisfc", "al-ahli saudi fc":"alahlisfc", "al ahli saudi fc":"alahlisfc",
+        "al-ittihad":"alittihad", "al ittihad":"alittihad", "al-ittihad club (jeddah)":"alittihad",
+        "universidad catolica":"clubdeportivouniversidadcatolica",
+        "club deportivo universidad catolica":"clubdeportivouniversidadcatolica",
+        "c.d. universidad catolica (ecuador)":"cduniversidadcatolicaecuador",
+        "cd universidad catolica (ecuador)":"cduniversidadcatolicaecuador",
+        "liverpool":"liverpoolengland", "liverpool f.c.":"liverpoolengland",
+        "liverpool f.c. (montevideo)":"liverpoolmontevideo",
+        "club libertad":"clublibertad", "libertad":"clublibertad",
+        "libertad f.c. (ecuador)":"libertadecuador",
+        "chivas guadalajara":"deportivoguadalajara", "deportivo guadalajara":"deportivoguadalajara",
+        "cd guadalajara":"cdguadalajara", "paris 13 atletico":"paris13atletico", "paris fc":"parisfc",
+        "metalist 1925 kharkiv":"metalist1925kharkiv", "metalist kharkiv":"metalistkharkiv",
+        "america fc":"americafc", "cf america":"cfamerica", "club america":"cfamerica",
+        "al-ahli sc":"alahlisc", "al-ahli sfc":"alahlisfc"
+    }
+    if raw in special:
+        return special[raw]
+    x = re.sub(r"^\\d+\\s*\\.?\\s*", "", raw)
+    x = re.sub(r"^(?:f\\.?c\\.?|a\\.?f\\.?c\\.?|s\\.?l\\.?|s\\.?c\\.?|s\\.?k\\.?|a\\.?c\\.?|a\\.?s\\.?|s\\.?s\\.?|c\\.?f\\.?|r\\.?c\\.?|u\\.?s\\.?|u\\.?c\\.?|s\\.?v\\.?|t\\.?s\\.?g\\.?|v\\.?f\\.?b\\.?|v\\.?f\\.?l\\.?|a\\.?j\\.?|r\\.?s\\.?c\\.?|b\\.?s\\.?c\\.?|f\\.?k\\.?|s\\.?f\\.?c\\.?|s\\.?e\\.?|c\\.?r\\.?|o\\.?g\\.?c\\.?|r\\.?c\\.?d\\.?|c\\.?a\\.?|ssc|acf|c\\.?d\\.?)\\s+", "", x)
+    x = re.sub(r"\\s*\\([^)]*\\)\\s*$", "", x)
+    x = re.sub(r"\\b(?:deportivo|olympique|sportive|stade|clube|club|football|atletico|de|di|and|the|citta|1899|1909|04|alsace|saudi|jeddah|bg|tp|sv|tsg)\\b", "", x)
+    x = re.sub(r"\\b\\d+\\b", "", x)
+    x = re.sub(r"\\s+(?:f\\.?c\\.?|a\\.?f\\.?c\\.?|c\\.?f\\.?|s\\.?c\\.?|a\\.?c\\.?|s\\.?k\\.?|j\\.?k\\.?|cfc|osc|kv|bc|fr|fbpa|ec|sfc|ca|football club|club)\\s*$", "", x)
+    x = re.sub(r"[^a-z0-9]", "", x)
+    aliases = {
+        "athletic":"athleticbilbao", "lyon":"lyonnais", "rennes":"rennais",
+        "strasbourg":"racingstrasbourg", "racing":"racingavellaneda",
+        "corinthians":"corinthianspaulista", "lafc":"losangeles",
+        "chivasguadalajara":"guadalajara", "rajacasablanca":"raja",
+        "sanlorenzo":"sanlorenzoalmagro", "singaporelioncitysailors":"lioncitysailors",
+        "bayernmunchen":"bayernmunich", "internazionale":"intermilan",
+        "inter":"intermilan", "psg":"parissaintgermain",
+        "iraklis1908thessalonikifc":"potiraklisthessaloniki",
+        "iraklisthessaloniki":"potiraklisthessaloniki",
+        "vita":"vitakinshasa", "almasry":"elmasry", "raja":"rajaathletic",
+        "wydadcasabl":"wydadcasablanca", "stellenboschunited":"stellenbosch",
+        "amazuludurban":"amazulu", "beijingsinoboguoan":"beijingguoan",
+        "shanghaisipg":"shanghaiport", "shanghaigreenlandshenhua":"shanghaishenhua",
+        "hangzhougreentown":"zhejiang", "shandonglunengtaishan":"shandongtaishan",
+        "tianjinteda":"tianjinjinmentiger", "henanjianye":"henan",
+        "omiyaardija":"rbomiyaardija", "alhilalriyad":"alhilalsfc",
+        "daejeoncitizen":"daejeonhanacitizen", "jejuunited":"jeju",
+        "jeonbukmotors":"jeonbukhyundaimotors", "seongnamilhwachunma":"seongnam",
+        "suwonbluewings":"suwonsamsungbluewings", "ulsanhyundai":"ulsanhd"
+    }
+    return aliases.get(x, x)
+
 latest_by_club = {}
 for season in sorted(by_season):
     for club, players in by_season[season].items():
@@ -180,19 +239,30 @@ historical_payload = {
 directory_path = pathlib.Path("clubs-directory.json")
 if directory_path.exists():
     directory = json.loads(directory_path.read_text(encoding="utf-8")).get("clubs", [])
-    historical_keys = {norm(name) for name in latest_by_club}
-    matched = [club.get("name", "") for club in directory if norm(club.get("name", "")) in historical_keys]
-    unmatched = [club.get("name", "") for club in directory if norm(club.get("name", "")) not in historical_keys]
+    historical_keys = {club_key(name): name for name in latest_by_club}
+    transfermarkt_path = out / "transfermarkt-club-directory.json"
+    transfermarkt_keys = set()
+    if transfermarkt_path.exists():
+        tm = json.loads(transfermarkt_path.read_text(encoding="utf-8"))
+        transfermarkt_keys = {club_key(item.get("name", "")) for item in tm.get("clubs", [])}
+    historical_matches = [club.get("name", "") for club in directory if club_key(club.get("name", "")) in historical_keys]
+    transfermarkt_matches = [club.get("name", "") for club in directory if club_key(club.get("name", "")) in transfermarkt_keys]
+    covered = [club.get("name", "") for club in directory if club_key(club.get("name", "")) in historical_keys or club_key(club.get("name", "")) in transfermarkt_keys]
+    unmatched = [club.get("name", "") for club in directory if club.get("name", "") not in covered]
     report = {
         "directory_clubs": len(directory),
-        "clubs_with_historical_openfootball_rosters": len(matched),
-        "clubs_without_exact_historical_name_match": len(unmatched),
+        "historical_openfootball_clubs": len(latest_by_club),
+        "directory_clubs_matching_historical_openfootball": len(historical_matches),
+        "transfermarkt_profile_clubs": len(transfermarkt_keys),
+        "directory_clubs_matching_transfermarkt_profiles": len(transfermarkt_matches),
+        "directory_clubs_with_any_name-matched_player_source": len(covered),
+        "directory_clubs_without_name-matched_player_source": len(unmatched),
         "unmatched_clubs": unmatched
     }
     pathlib.Path("data/club-squad-coverage.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
     )
-    print(f"Historical OpenFootball fallback: {len(latest_by_club)} clubs; {len(matched)}/{len(directory)} directory clubs matched by exact normalized name.", flush=True)
+    print(f"Historical OpenFootball fallback: {len(latest_by_club)} clubs; {len(covered)}/{len(directory)} directory clubs match a current or historical player source by Matchday club key.", flush=True)
 
 (out / "squads-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"Built {len(by_season)} seasons, {total_clubs} club-season squads and {total_players} squad entries.")
