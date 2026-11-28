@@ -437,76 +437,85 @@ def make_ratings(records):
         }
     return result
 
-def build_form(alias_to_id, canonical, names_by_id):
+def build_form(leagues, alias_to_id):
+    """Derive recent form from recent player match reports across supported competitions."""
     form_scores = defaultdict(list)
-    try:
-        reader = sd.FBref(
-            leagues="Big 5 European Leagues Combined",
-            seasons=SEASON_END_YEAR,
-            data_dir=CACHE,
-        )
-        schedule = flat_frame(reader.read_schedule())
-        if schedule.empty:
-            return {}
-        game_date = {}
-        team_games = defaultdict(list)
-        for _, row in schedule.iterrows():
-            gid = str(row.get("game_id") or "").strip()
-            game = str(row.get("game") or "").strip()
-            date_value = pd.to_datetime(row.get("date"), errors="coerce", utc=True)
-            if not gid or gid == "nan" or pd.isna(date_value):
+    for index, league in enumerate(leagues):
+        if index:
+            time.sleep(7)
+        try:
+            reader = sd.FBref(
+                leagues=league,
+                seasons=SEASON_END_YEAR,
+                data_dir=CACHE,
+            )
+            schedule = flat_frame(reader.read_schedule())
+            if schedule.empty:
                 continue
-            if row.get("match_report") is None or pd.isna(row.get("match_report")):
-                continue
-            game_date[game] = date_value
-            for col in ("home_team", "away_team"):
-                team = str(row.get(col) or "").strip()
-                if team:
-                    team_games[team].append((date_value, gid))
-        selected_ids = set()
-        for games in team_games.values():
-            games.sort(key=lambda item: item[0], reverse=True)
-            selected_ids.update(gid for _, gid in games[:5])
-        if not selected_ids:
-            return {}
-        ids = sorted(selected_ids)
-        print(f"FBref current form: loading {len(ids)} recent Big-5 match reports ...", flush=True)
-        summary = flat_frame(reader.read_player_match_stats("summary", match_id=ids))
-        keepers = flat_frame(reader.read_player_match_stats("keepers", match_id=ids))
-        for frame, is_keeper in ((summary, False), (keepers, True)):
-            if frame.empty:
-                continue
-            for _, row in frame.iterrows():
-                name = player_name(row)
-                rid = alias_to_id.get(norm(name))
-                if not rid:
-                    continue
+            game_date = {}
+            team_games = defaultdict(list)
+            for _, row in schedule.iterrows():
+                gid = str(row.get("game_id") or "").strip()
                 game = str(row.get("game") or "").strip()
-                date_value = game_date.get(game)
-                if date_value is None:
-                    date_value = pd.to_datetime(row.get("date"), errors="coerce", utc=True)
-                if pd.isna(date_value):
+                date_value = pd.to_datetime(row.get("date"), errors="coerce", utc=True)
+                if not gid or gid == "nan" or pd.isna(date_value):
                     continue
-                minutes = number(row, "playing time min", "min")
-                if minutes < 10:
+                if row.get("match_report") is None or pd.isna(row.get("match_report")):
                     continue
-                if is_keeper:
-                    saves = number(row, "performance saves", "saves")
-                    goals_against = number(row, "performance ga", "ga")
-                    clean_sheet = number(row, "performance cs", "cs")
-                    score = 6.0 + saves * 0.10 - goals_against * 0.35 + clean_sheet * 0.6
-                else:
-                    goals = number(row, "performance gls", "gls")
-                    assists = number(row, "performance ast", "ast")
-                    shots = number(row, "standard sh", "sh")
-                    sot = number(row, "standard sot", "sot")
-                    yellow = number(row, "performance crdy", "crdy")
-                    red = number(row, "performance crdr", "crdr")
-                    score = 6.0 + goals * 1.1 + assists * 0.75 + sot * 0.12 + shots * 0.025 - yellow * 0.35 - red * 1.5
-                score = max(1.0, min(10.0, score))
-                form_scores[rid].append((date_value, score))
-    except Exception as exc:
-        print(f"FBref form data unavailable: {type(exc).__name__}: {exc}", flush=True)
+                game_date[game] = date_value
+                for col in ("home_team", "away_team"):
+                    team = str(row.get(col) or "").strip()
+                    if team:
+                        team_games[team].append((date_value, gid))
+            per_team = 5 if league == "Big 5 European Leagues Combined" else 3
+            selected_ids = set()
+            for games in team_games.values():
+                games.sort(key=lambda item: item[0], reverse=True)
+                selected_ids.update(gid for _, gid in games[:per_team])
+            if not selected_ids:
+                continue
+            ids = sorted(selected_ids)
+            print(f"FBref form [{index + 1}/{len(leagues)}] {league}: {len(ids)} recent match reports", flush=True)
+            summary = flat_frame(reader.read_player_match_stats("summary", match_id=ids))
+            try:
+                keepers = flat_frame(reader.read_player_match_stats("keepers", match_id=ids))
+            except Exception as exc:
+                print(f"  goalkeeper match data unavailable: {type(exc).__name__}", flush=True)
+                keepers = pd.DataFrame()
+            for frame, is_keeper in ((summary, False), (keepers, True)):
+                if frame.empty:
+                    continue
+                for _, row in frame.iterrows():
+                    name = player_name(row)
+                    rid = alias_to_id.get(norm(name))
+                    if not rid:
+                        continue
+                    game = str(row.get("game") or "").strip()
+                    date_value = game_date.get(game)
+                    if date_value is None:
+                        date_value = pd.to_datetime(row.get("date"), errors="coerce", utc=True)
+                    if pd.isna(date_value):
+                        continue
+                    minutes = number(row, "playing time min", "min")
+                    if minutes < 10:
+                        continue
+                    if is_keeper:
+                        saves = number(row, "performance saves", "saves")
+                        goals_against = number(row, "performance ga", "ga")
+                        clean_sheet = number(row, "performance cs", "cs")
+                        score = 6.0 + saves * 0.10 - goals_against * 0.35 + clean_sheet * 0.6
+                    else:
+                        goals = number(row, "performance gls", "gls")
+                        assists = number(row, "performance ast", "ast")
+                        shots = number(row, "standard sh", "sh")
+                        sot = number(row, "standard sot", "sot")
+                        yellow = number(row, "performance crdy", "crdy")
+                        red = number(row, "performance crdr", "crdr")
+                        score = 6.0 + goals * 1.1 + assists * 0.75 + sot * 0.12 + shots * 0.025 - yellow * 0.35 - red * 1.5
+                    score = max(1.0, min(10.0, score))
+                    form_scores[rid].append((date_value, score))
+        except Exception as exc:
+            print(f"FBref form skipped for {league}: {type(exc).__name__}: {exc}", flush=True)
 
     result = {}
     for rid, values in form_scores.items():
@@ -546,7 +555,7 @@ def main():
     if not ratings:
         raise SystemExit("FBref returned no Reep-matched player ratings; refusing to publish an empty file.")
 
-    form = build_form(alias_to_id, canonical, names_by_id)
+    form = build_form(processed, alias_to_id)
     by_name = {}
     ambiguous = set()
     for rid, metric in ratings.items():
@@ -576,7 +585,7 @@ def main():
         "season": SEASON_LABEL,
         "source": "FBref player season statistics and recent match reports; identities cross-referenced against the public Reep register.",
         "rating_method": "Position-specific percentile index using available FBref standard, shooting, goalkeeping, miscellaneous and playing-time statistics. Minutes-based confidence adjustment. Not an official EA/FIFA rating.",
-        "form_method": "Average derived match-performance score from up to the last five recorded Big-5 appearances. Not an official provider match rating.",
+        "form_method": "Average derived match-performance score from up to the last five recorded appearances across supported FBref competitions. Not an official provider match rating.",
         "coverage": {
             "competitions_processed": len(processed),
             "competitions": processed,
