@@ -207,7 +207,7 @@ function positionGroup(raw){
  if(/GK|GOALKEEP/.test(p))return 'GK';
  if(/MID|DM|CM|AM/.test(p))return 'MF';
  if(/DF|DEFEND|CB|CENTRE.?BACK|CENTER.?BACK|FULL.?BACK|LEFT.?BACK|RIGHT.?BACK|WB|WING.?BACK|BACK/.test(p))return 'DF';
- if(/FW|FORWARD|STRIK|ST|WINGER|ATTACK|WING/.test(p))return 'FW';
+ if(/FW|CF|FORWARD|STRIK|ST|WINGER|ATTACK|WING/.test(p))return 'FW';
  return 'MF';
 }
 function selectStartingXI(players){
