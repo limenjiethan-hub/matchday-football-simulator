@@ -61,23 +61,26 @@ ntid = choose(nc, ["national_team_id", "id"], "national team ID")
 ntcountry = choose(nc, ["country_id"], "national team country ID")
 cid = choose(cc, ["country_id", "id"], "country ID")
 cname = choose(cc, ["country_name", "name"], "country name")
+ntname = next((x for x in ["name", "team_name", "national_team_name"] if x in nc), None)
+player_gender = next((x for x in ["gender", "sex", "player_gender"] if x in pc), None)
+team_gender = next((x for x in ["gender", "sex", "team_gender"] if x in nc), None)
 pos_sql = f'p."{ppos}"' if ppos else "NULL"
-citizen_col = choose(pc, ["country_of_citizenship", "nationality"], "player citizenship")
+team_name_sql = f'n."{ntname}"' if ntname else "NULL"
+gender_filter = ""
+if player_gender:
+    gender_filter += f" AND lower(cast(p.\"{player_gender}\" as varchar)) NOT IN ('female','women','woman','f')"
+if team_gender:
+    gender_filter += f" AND lower(cast(n.\"{team_gender}\" as varchar)) NOT IN ('female','women','woman','f')"
+print("Transfermarkt players columns:", pc, flush=True)
+print("Transfermarkt national-team columns:", nc, flush=True)
 rows = con.execute(f'''
  SELECT c."{cname}", p."{pname}", {pos_sql},
-        COALESCE(p.international_caps, 0)
+        COALESCE(p.international_caps, 0), {team_name_sql}
  FROM players p
  JOIN national_teams n ON p."{pid}" = n."{ntid}"
  JOIN countries c ON n."{ntcountry}" = c."{cid}"
- WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
+ WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> '' {gender_filter}
  ORDER BY c."{cname}", p."{pname}"
-''').fetchall()
-citizenship_rows = con.execute(f'''
- SELECT p."{citizen_col}", p."{pname}", {pos_sql}
- FROM players p
- WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
-   AND p."{citizen_col}" IS NOT NULL
- ORDER BY p."{citizen_col}", p."{pname}"
 ''').fetchall()
 
 def pos(v):
@@ -89,38 +92,16 @@ def pos(v):
     return "MF"
 
 by_team = {}
-for country, name, position, caps in rows:
+for country, name, position, caps, national_team_name in rows:
+    if national_team_name and WOMEN_MARKERS.search(str(national_team_name)):
+        continue
     k = key(country)
     item = {"name": str(name), "position": pos(position), "source": "recorded current national-team affiliation"}
     if caps is not None: item["internationalCaps"] = int(caps)
     by_team.setdefault(k, {})[norm(name)] = item
 
-# Expand country pools using every recorded player citizenship in the full player
-# profile table. This is a nationality pool, not proof of current eligibility.
-for citizenship, name, position in citizenship_rows:
-    if not citizenship or not name: continue
-    item = {"name": str(name), "position": pos(position),
-            "source": "recorded country of citizenship; eligibility not independently verified"}
-    by_team.setdefault(key(citizenship), {}).setdefault(norm(name), item)
+# Citizenship and birthplace alone do not establish senior men's selection.
 
-
-# Add birthplace-only candidate records where there is no stronger nationality or
-# national-team record. These are explicitly labelled and must not be presented as
-# confirmed eligibility or official call-ups.
-birth_col = next((x for x in ["country_of_birth"] if x in pc), None)
-if birth_col:
-    birth_rows = con.execute(f'''
-     SELECT p."{birth_col}", p."{pname}", {pos_sql}
-     FROM players p
-     WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
-       AND p."{birth_col}" IS NOT NULL
-     ORDER BY p."{birth_col}", p."{pname}"
-    ''').fetchall()
-    for country, name, position in birth_rows:
-        if not country or not name: continue
-        item = {"name": str(name), "position": pos(position),
-                "source": "born in this country; national-team eligibility not verified"}
-        by_team.setdefault(key(country), {}).setdefault(norm(name), item)
 
 # Supplement the smaller curated database with a second 92k-profile Transfermarkt
 # export. Citizenship and birthplace are kept distinct from verified call-ups.
@@ -137,39 +118,18 @@ profile_cols = [r[0] for r in con.execute(
 def profile_col(options):
     return next((x for x in options if x in profile_cols), None)
 extra_name = profile_col(["player_name", "Player Name", "name"])
-extra_pos = profile_col(["position", "main_position", "player_main_position"])
-extra_citizenship = profile_col(["citizenship", "country_of_citizenship", "citizenship_country"])
-extra_birth = profile_col(["country_of_birth", "place_of_birth_country"])
 extra_club = profile_col(["current_club_name", "current_club", "club_name", "club"])
-if not extra_name or not extra_citizenship:
+if not extra_name or not extra_club:
     raise SystemExit(f"Supplemental player profile columns not found: {profile_cols}")
-extra_pos_sql = f'"{extra_pos}"' if extra_pos else "NULL"
-extra_birth_sql = f'"{extra_birth}"' if extra_birth else "NULL"
-extra_club_sql = f'"{extra_club}"' if extra_club else "NULL"
 extra_rows = con.execute(f'''
- SELECT "{extra_name}", {extra_pos_sql}, "{extra_citizenship}", {extra_birth_sql}, {extra_club_sql}
+ SELECT "{extra_name}", "{extra_club}"
  FROM read_csv_auto('{csv_path}', sample_size=-1)
- WHERE "{extra_name}" IS NOT NULL AND "{extra_citizenship}" IS NOT NULL
+ WHERE "{extra_name}" IS NOT NULL AND "{extra_club}" IS NOT NULL
 ''').fetchall()
 women_profile_names = set()
-for name, position, citizenship, birthplace, current_club in extra_rows:
-    if not name: continue
-    if current_club and WOMEN_MARKERS.search(str(current_club)):
+for name, current_club in extra_rows:
+    if name and current_club and WOMEN_MARKERS.search(str(current_club)):
         women_profile_names.add(norm(name))
-    if norm(name) in women_profile_names:
-        continue
-    item = {"name": str(name), "position": pos(position),
-            "source": "supplemental profile citizenship; eligibility not independently verified"}
-    for country in re.split(r"[,;/|]", str(citizenship)):
-        country = country.strip()
-        if country:
-            by_team.setdefault(key(country), {}).setdefault(norm(name), item)
-    if birthplace:
-        b = str(birthplace).strip()
-        if b:
-            birth_item = {"name": str(name), "position": pos(position),
-                          "source": "supplemental birthplace; eligibility not verified"}
-            by_team.setdefault(key(b), {}).setdefault(norm(name), birth_item)
 
 # Merge the existing club-nationality pools as a secondary source, without replacing
 # a player's explicit national-team association.
