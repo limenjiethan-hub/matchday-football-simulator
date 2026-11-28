@@ -264,7 +264,7 @@ async function loadPlayerMetrics(){
  })().catch(err=>{playerMetricsPromise=null;const pill=document.getElementById('performanceCount');if(pill)pill.textContent='Sourced player ratings unavailable';throw err});
  return playerMetricsPromise;
 }
-function playerRatingSource(name){return playerRatingSources[normalizePlayerName(name)]||'Imported'}
+function playerRatingSource(name){const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';return playerRatingSources[key]||'Unrated'}
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  const players=imported[t.name+'@'+(t.season||'2026-27')]||imported[t.name];
