@@ -356,6 +356,11 @@ function loadNationalSquads(){
  if(!nationalSquadPromise)nationalSquadPromise=fetch('./data/national-squads-2026-11.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Verified national squad data unavailable ('+r.status+').');return r.json()}).then(async data=>{const count=Object.keys(data.teams||{}).filter(name=>Array.isArray(data.teams[name])&&data.teams[name].length>=11).length;const coverage=await loadNationalCoverage().catch(()=>null);const c=coverage?.coverage||{};const pill=document.getElementById('nationalSquadCount');if(pill)pill.textContent=count+' official senior squads · '+(c.teams_with_players||223)+' national pools · '+(c.player_records||0).toLocaleString()+' records';return data}).catch(err=>{nationalSquadPromise=null;const pill=document.getElementById('nationalSquadCount');if(pill)pill.textContent='Official squad snapshots unavailable; player pools remain available';throw err});
  return nationalSquadPromise;
 }
+let historicalClubSquadsPromise=null;
+async function loadHistoricalClubSquads(){
+ if(!historicalClubSquadsPromise)historicalClubSquadsPromise=fetch('./data/historical-club-squads.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Historical club squad index unavailable.');return r.json()}).catch(err=>{historicalClubSquadsPromise=null;throw err});
+ return historicalClubSquadsPromise;
+}
 let transfermarktClubSquadsPromise=null;
 async function loadTransfermarktClubSquads(){
  if(!transfermarktClubSquadsPromise)transfermarktClubSquadsPromise=fetch('./data/transfermarkt-club-squads-2026-27.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Transfermarkt fallback squads unavailable.');return r.json()}).catch(err=>{transfermarktClubSquadsPromise=null;throw err});
@@ -424,6 +429,20 @@ async function loadOpenFootballSquad(t){
     t._squadNote='Combined season-specific OpenFootballBase squad records with additional Transfermarkt current-club profile associations. Transfermarkt records are not confirmed matchday selections.';
    }
   }catch(error){console.warn('Transfermarkt current-club fallback:',error)}
+ }
+ if(season==='2026-27'&&selected.length<11){
+  try{
+   const historical=await loadHistoricalClubSquads();
+   const historicalName=Object.keys(historical.clubs||{}).find(n=>clubKey(n)===needle);
+   const record=historicalName?historical.clubs[historicalName]:null;
+   if(record&&Array.isArray(record.players)&&record.players.length>=11){
+    const seen=new Set(selected.map(p=>normalizePlayerName(typeof p==='string'?p:p.name)));
+    const additions=record.players.filter(p=>{const key=normalizePlayerName(typeof p==='string'?p:p.name);if(!key||seen.has(key))return false;seen.add(key);return true});
+    selected=[...selected,...additions];
+    source+=(source?' + ':'')+'OpenFootballBase historical squad '+record.season;
+    t._squadNote='This roster supplements current player-profile records with the latest available historical OpenFootballBase squad ('+record.season+'). It is not a verified current registration list.';
+   }
+  }catch(error){console.warn('Historical OpenFootballBase squad fallback:',error)}
  }
  if(!Array.isArray(selected)||selected.length<11)return false;
  const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
