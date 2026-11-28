@@ -156,7 +156,7 @@ footer{color:#8792a7}
 </div>
 <div class="actions"><button class="primary" id="simulate">▶ SIMULATE MATCH</button><button class="secondary" id="swap">⇄ Swap teams</button><button class="secondary" id="reset">Reset</button></div>
 <div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="clubSquadCount">Checking current club squads…</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill" id="performanceCount">Loading FBref performance data…</span><span class="pill">Custom teams supported</span></div>
-<div class="notice">Matchday uses sourced player records and never invents missing players or ratings. Club squads are season-specific OpenFootballBase snapshots (2000/01–2026/27). The national database contains 223 sourced player pools and 12,915 player records. November 2026 published senior-squad snapshots are available for a smaller set of teams; other teams use clearly labelled player-pool selections, not confirmed call-ups.</div>
+<div class="notice">Matchday uses sourced player records and never invents missing players or ratings. Club squads use season-specific OpenFootballBase snapshots (2000/01–2026/27); current-season gaps can fall back to Transfermarkt player-profile club associations, clearly labelled as non-matchday data. The national database contains 223 sourced player pools and 12,915 player records. November 2026 published senior-squad snapshots are available for a smaller set of teams; other teams use clearly labelled player-pool selections, not confirmed call-ups.</div>
 </section>
 <section class="panel">
 <div class="row" style="justify-content:space-between"><div><div class="kicker">Global directory</div><h2 style="margin-bottom:4px">Add teams to your world</h2></div><label class="secondary" style="padding:10px 12px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:800">Import teams / squads<input id="csv" type="file" accept=".csv,.txt,.json,application/json" hidden></label></div>
@@ -177,7 +177,7 @@ const moreClubs = `Accrington Stanley,AFC Wimbledon,Barrow,Barnet,Bristol Rovers
 const extraNational = `American Samoa,Samoa,Northern Mariana Islands,Kiribati,Tuvalu,Micronesia,Palau,Marshall Islands,Greenland,Zanzibar,Western Sahara,Catalonia,Basque Country,Padania,Sápmi`.split(',').map(name=>({name:name.trim(),type:'national'}));
 const extra = JSON.parse(localStorage.getItem('matchdayExtra')||'[]');
 let teams=[...national,...extraNational,...clubNames,...moreClubs,...extra];
-fetch('./clubs-directory.json').then(r=>{if(!r.ok)throw new Error('directory unavailable');return r.json()}).then(data=>{const merged=[...teams,...(data.clubs||[])];const unique=new Map();for(const club of merged){const key=club.name.toLocaleLowerCase();if(!unique.has(key))unique.set(key,club)}teams=[...unique.values()];refreshList()}).catch(()=>{});
+fetch('./clubs-directory.json').then(async r=>{if(!r.ok)throw new Error('directory unavailable');const data=await r.json();const tm=await fetch('./data/transfermarkt-club-directory.json',{cache:'no-store'}).then(x=>x.ok?x.json():{clubs:[],coverage:{}}).catch(()=>({clubs:[],coverage:{}}));return {data,tm}}).then(({data,tm})=>{const merged=[...teams,...(data.clubs||[]),...(tm.clubs||[])];const unique=new Map();for(const club of merged){const key=club.type==='national'?club.name.toLocaleLowerCase():clubKey(club.name);if(!unique.has(key))unique.set(key,club)}teams=[...unique.values()];const pill=document.getElementById('clubSquadCount');if(pill&&tm.coverage){pill.dataset.transfermarkt=(tm.coverage.clubs_with_11_plus_players||0).toLocaleString()+' Transfermarkt fallback squads';updateClubCoverage()}refreshList()}).catch(()=>{});
 const datalist=document.getElementById('teamsList');
 function refreshList(){let side=document.activeElement&&document.activeElement.id.startsWith('away')?'away':'home';let type=document.getElementById(side+'Type').value;let q=document.getElementById(side+'Search').value.toLowerCase();let filtered=teams.filter(t=>(type==='all'||t.type===type)&&(!q||t.name.toLowerCase().includes(q)));datalist.innerHTML=filtered.slice(0,5000).map(t=>`<option value="${esc(t.name)}"></option>`).join('');document.getElementById('nationalCount').textContent=`${teams.filter(t=>t.type==='national').length} national & recognised teams`;document.getElementById('clubCount').textContent=`${teams.filter(t=>t.type==='club').length} clubs in directory`}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -264,9 +264,10 @@ function squad(t){
 }
 
 const squadIndexPromises={};
-async function loadSquadIndex(season='2026-27'){
+async function updateClubCoverage(){const pill=document.getElementById('clubSquadCount');if(!pill)return;const base=pill.dataset.openfootball||pill.textContent;const fallback=pill.dataset.transfermarkt;pill.textContent=fallback?base+' · '+fallback:base}
+function loadSquadIndex(season='2026-27'){
  if(!squadIndexPromises[season])squadIndexPromises[season]=fetch('./data/squads-'+season+'.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('No published club-squad partition exists for '+season.replace('-','/')+'.');return r.json()}).catch(err=>{delete squadIndexPromises[season];throw err});
- return squadIndexPromises[season].then(data=>{const pill=document.getElementById('clubSquadCount');if(pill){const clubs=Object.values(data.clubs||{});const playerCount=clubs.reduce((sum,players)=>sum+(Array.isArray(players)?players.length:0),0);pill.textContent=clubs.length.toLocaleString()+' clubs · '+playerCount.toLocaleString()+' player records ('+(data.season||season.replace('-','/'))+')'}return data});
+ return squadIndexPromises[season].then(data=>{const pill=document.getElementById('clubSquadCount');if(pill){const clubs=Object.values(data.clubs||{});const playerCount=clubs.reduce((sum,players)=>sum+(Array.isArray(players)?players.length:0),0);pill.dataset.openfootball=clubs.length.toLocaleString()+' OpenFootballBase clubs · '+playerCount.toLocaleString()+' player records ('+(data.season||season.replace('-','/'))+')';updateClubCoverage()}return data});
 }
 function clubKey(s){
  const raw=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
@@ -325,6 +326,11 @@ function loadNationalSquads(){
  if(!nationalSquadPromise)nationalSquadPromise=fetch('./data/national-squads-2026-11.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Verified national squad data unavailable ('+r.status+').');return r.json()}).then(async data=>{const count=Object.keys(data.teams||{}).filter(name=>Array.isArray(data.teams[name])&&data.teams[name].length>=11).length;const coverage=await loadNationalCoverage().catch(()=>null);const c=coverage?.coverage||{};const pill=document.getElementById('nationalSquadCount');if(pill)pill.textContent=count+' official senior squads · '+(c.teams_with_players||223)+' national pools · '+(c.player_records||0).toLocaleString()+' records';return data}).catch(err=>{nationalSquadPromise=null;const pill=document.getElementById('nationalSquadCount');if(pill)pill.textContent='Official squad snapshots unavailable; player pools remain available';throw err});
  return nationalSquadPromise;
 }
+let transfermarktClubSquadsPromise=null;
+async function loadTransfermarktClubSquads(){
+ if(!transfermarktClubSquadsPromise)transfermarktClubSquadsPromise=fetch('./data/transfermarkt-club-squads-2026-27.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Transfermarkt fallback squads unavailable.');return r.json()}).catch(err=>{transfermarktClubSquadsPromise=null;throw err});
+ return transfermarktClubSquadsPromise;
+}
 async function loadOpenFootballSquad(t){
  const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  if(t.type==='national'){
@@ -362,10 +368,23 @@ async function loadOpenFootballSquad(t){
  const index=seasonData.clubs||{};
  const needle=clubKey(t.name),names=Object.keys(index);
  const exact=names.find(n=>clubKey(n)===needle);
- // Never guess a club from a partial name: "United" must not silently resolve
- // to the wrong club. Only an exact normalized identity is safe.
- if(!exact)return false;
- const selected=index[exact]||[];
+ // OpenFootballBase remains the preferred season-specific source. For current
+ // season gaps only, use the separately labelled Transfermarkt profile fallback.
+ let selected=exact?(index[exact]||[]):[];
+ let source='OpenFootballBase '+(seasonData.season||season.replace('-','/'));
+ if(selected.length<11&&season==='2026-27'){
+  try{
+   const fallback=await loadTransfermarktClubSquads();
+   const fallbackName=Object.keys(fallback.clubs||{}).find(n=>clubKey(n)===needle);
+   const fallbackPlayers=fallbackName?fallback.clubs[fallbackName]:[];
+   if(Array.isArray(fallbackPlayers)&&fallbackPlayers.length>=11){
+    selected=fallbackPlayers;
+    source='Transfermarkt player-profile snapshot · current-club association (not a confirmed matchday squad)';
+    t._squadNote='Transfermarkt fallback uses current-club profile associations, not an official matchday squad. Source snapshot dates vary by player.';
+   }
+  }catch(error){console.warn('Transfermarkt current-club fallback:',error)}
+ }
+ if(!Array.isArray(selected)||selected.length<11)return false;
  const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}'),positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(Number(p.rating))&&Number(p.rating)>0)ratings[p.name]=Math.max(1,Math.min(99,Number(p.rating)));if(p.position)positions[p.name]=p.position}});
@@ -373,7 +392,7 @@ async function loadOpenFootballSquad(t){
  if(uniqueNames.length<11)return false;
  local[t.name+'@'+season]=selected.slice(0,23);
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
- t._squadSource='OpenFootballBase '+(seasonData.season||season.replace('-','/'));
+ t._squadSource=source;
  return true;
 }
 // Download the compact JSON once while the user picks the fixture. No WASM, worker or Parquet engine.
