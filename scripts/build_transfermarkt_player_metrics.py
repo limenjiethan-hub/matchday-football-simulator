@@ -169,7 +169,7 @@ def main():
     skipped_womens = 0
     with PERFORMANCE_PATH.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        required = {"player_id", "season", "competition_name", "team_name", "minutes_played"}
+        required = {"player_id", "season_name", "competition_name", "team_name", "minutes_played"}
         if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
             raise RuntimeError(f"Unexpected performance schema: {reader.fieldnames}")
         for row in reader:
@@ -182,7 +182,7 @@ def main():
             if WOMEN_MARKERS.search(competition) or WOMEN_MARKERS.search(team) or YOUTH_MARKERS.search(competition) or YOUTH_MARKERS.search(team):
                 skipped_womens += 1
                 continue
-            season = clean(row.get("season"))
+            season = clean(row.get("season_name"))
             if not season:
                 continue
             key = (player_id, season)
