@@ -1,6 +1,6 @@
 {
   "season": "November 2026",
-  "source": "The FA, England men's senior squad announcement, 6 November 2026; squad updates 9-10 November 2026",
+  "source": "ScoutBase senior national-team squad snapshots; The FA and FAS announcements retained where no ScoutBase update is available.",
   "teams": {
     "England": [
       {
@@ -308,5 +308,11 @@
   "sources": {
     "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting.",
     "Malaysia": "FAM 3 November 2026 squad announcement, corrected for six Selangor injury withdrawals and five replacements reported 10 November 2026 by The Star. This is the 23-player updated match squad."
+  },
+  "refresh": {
+    "provider": "ScoutBase",
+    "pages_discovered": 0,
+    "squads_refreshed": 0,
+    "teams_without_published_squad": []
   }
 }
