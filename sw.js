@@ -1,5 +1,5 @@
-const CACHE='matchday-v8';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./clubs-directory.json','./data/squads-2026-27.json','./data/national-squads-2026-11.json'];
+const CACHE='matchday-v9';
+const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./clubs-directory.json','./data/squads-2026-27.json','./data/squads-manifest.json','./data/national-squads-2026-11.json'];
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -39,6 +39,6 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cached=await caches.match(event.request);
     if(cached)return cached;
-    try{return await fetch(event.request)}catch(error){return Response.error()}
+    try{const response=await fetch(event.request);if(response.ok&&url.pathname.includes('/data/squads-')&&url.pathname.endsWith('.json')){const cache=await caches.open(CACHE);cache.put(event.request,response.clone())}return response}catch(error){return Response.error()}
   })());
 });
