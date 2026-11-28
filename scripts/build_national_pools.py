@@ -189,7 +189,7 @@ urllib.request.urlretrieve(
 wiki_registry = json.loads(wiki_registry_path.read_text(encoding="utf-8"))
 wiki_urls = {norm(item.get("club_name","")): item.get("wiki_url","")
              for item in wiki_registry if item.get("club_name") and item.get("wiki_url")}
-wiki_name_aliases = {
+wiki_urls["federatedstatesofmicronesia"] = "https://en.wikipedia.org/wiki/Federated_States_of_Micronesia_national_under-23_football_team"\nwiki_name_aliases = {
     "southkorea":"korearepublic", "northkorea":"koredpr",
     "chinapr":"china", "czechia":"czechrepublic", "turkey":"turkiye",
     "macao":"macau", "drcongo":"democraticrepublicofthecongo",
@@ -249,7 +249,7 @@ def wiki_squad(team):
             if isinstance(df.columns,pd.MultiIndex):
                 df.columns = [" ".join(str(y) for y in x if str(y)!="nan").strip() for x in df.columns]
             cols = {str(x).strip().lower():x for x in df.columns}
-            player_col = next((v for k,v in cols.items() if "player" in k),None)
+            player_col = next((v for k,v in cols.items() if "player" in k or k == "name"),None)
             if player_col is None: continue
             pos_col = next((v for k,v in cols.items() if k in ("pos","pos.","position") or "position" in k),None)
             number_col = next((v for k,v in cols.items() if k in ("no.","no","number","squad no.") or "number" in k),None)
@@ -273,7 +273,7 @@ def wiki_squad(team):
 
 wiki_results=[]
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-    futures=[executor.submit(wiki_squad,team) for team in teams]
+    teams_to_scrape = [team for team in teams if len(by_team.get(key(team),{})) < 11]\n    futures=[executor.submit(wiki_squad,team) for team in teams_to_scrape]
     for future in concurrent.futures.as_completed(futures):
         wiki_results.append(future.result())
 for team, squad in wiki_results:
