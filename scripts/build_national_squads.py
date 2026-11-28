@@ -141,6 +141,8 @@ def main():
             teams[team_name] = squad
             sources[team_name] = "ScoutBase senior squad snapshot, current squad table; position and player list transcribed from published team page."
             accepted += 1
+    if accepted == 0:
+        raise SystemExit("No national squad rows could be parsed from ScoutBase; refusing to publish a misleading refresh.")
     payload = {
         "season": "November 2026",
         "source": "ScoutBase senior national-team squad snapshots; The FA and FAS announcements retained where no ScoutBase update is available.",
