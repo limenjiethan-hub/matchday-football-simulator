@@ -4,6 +4,8 @@ on:
     paths:
       - ".github/workflows/build-squads.yml"
       - "scripts/build_squads.py"
+      - "scripts/build_national_squads.py"
+      - "data/national-squads-2026-11.json"
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * 1"
@@ -20,8 +22,8 @@ jobs:
       - run: pip install duckdb requests beautifulsoup4
       - name: Build every published season
         run: python scripts/build_squads.py
-      - name: Refresh published senior national-team squads\n        run: python scripts/build_national_squads.py\n      - name: Commit refreshed season partitions
-        run: |
+      - name: Refresh published senior national-team squads
+        run: python scripts/build_national_squads.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f data/squads-*.json data/national-squads-2026-11.json
