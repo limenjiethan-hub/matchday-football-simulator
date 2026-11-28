@@ -8,6 +8,8 @@ import json, pathlib, re, subprocess, unicodedata
 from urllib.parse import unquote
 import duckdb
 
+WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|femenino|femminile|frauen|wfc)")
+
 DB = pathlib.Path("/tmp/transfermarkt-datasets.duckdb")
 URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb"
 subprocess.run(["curl", "-fL", "--retry", "3", "--retry-delay", "5", URL, "-o", str(DB)], check=True)
@@ -269,7 +271,7 @@ def wiki_squad(team):
             for _, row in df.iterrows():
                 name = str(row.get(player_col,"")).strip()
                 if not name or name.lower() in ("nan","player"): continue
-                name = re.sub(r"\\s*\\[[^]]*\\]","",name).strip()
+                name = re.sub(r"\s*\[[^]]*\]","",name).strip()
                 if not name or len(name)>90: continue
                 entry={"name":name,"position":pos(row.get(pos_col,"MF") if pos_col else "MF"),
                        "source":"Wikipedia national-team player table"}
