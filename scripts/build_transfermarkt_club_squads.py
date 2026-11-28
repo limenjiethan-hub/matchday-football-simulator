@@ -21,7 +21,8 @@ MAX_PLAYERS = 30
 
 BAD_CLUBS = {
     "retired", "without club", "without a club", "no club",
-    "free agent", "unknown", "n/a", "-"
+    "free agent", "unknown", "n/a", "not available", "not found",
+    "none", "-", "--", "---", "—", "–"
 }
 YOUTH_MARKERS = re.compile(
     r"(?i)(?:\bU[- ]?(?:17|18|19|20|21|23)\b|\bunder[- ]?(?:17|18|19|20|21|23)\b|\byouth\b|\bjunior\b)"
