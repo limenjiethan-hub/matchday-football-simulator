@@ -61,21 +61,16 @@ def parse_number(value):
 
 
 def season_rank(value):
-    s = clean(value)
-    if "/" in s:
-        first = s.split("/", 1)[0]
-        try:
-            year = int(first)
-            if year < 70:
-                return 2000 + year
-            if year < 100:
-                return 1900 + year
-            return year
-        except ValueError:
-            return 0
+    parts = re.findall(r"\d{2,4}", clean(value))
+    if not parts:
+        return 0
     try:
-        year = int(s)
-        return year if year > 100 else 2000 + year
+        year = int(parts[0])
+        if year < 70:
+            return 2000 + year
+        if year < 100:
+            return 1900 + year
+        return year
     except ValueError:
         return 0
 
@@ -143,16 +138,16 @@ def main():
             if not name:
                 continue
             group = position_group(
-                row.get("player_main_position"),
-                row.get("Position"),
-                row.get("player_sub_position"),
+                row.get("main_position") or row.get("player_main_position"),
+                row.get("position") or row.get("Position"),
+                row.get("sub_position") or row.get("player_sub_position"),
             )
             if not group:
                 continue
             aliases = {
                 name,
                 re.sub(r"\s*\(\d+\)$", "", clean(row.get("player_name"))).strip(),
-                clean(row.get("Name in home country")),
+                clean(row.get("name_in_home_country") or row.get("Name in home country")),
             }
             profiles[player_id] = {
                 "name": name,
@@ -182,7 +177,7 @@ def main():
             if WOMEN_MARKERS.search(competition) or WOMEN_MARKERS.search(team) or YOUTH_MARKERS.search(competition) or YOUTH_MARKERS.search(team):
                 skipped_womens += 1
                 continue
-            season = clean(row.get("season_name"))
+            season = clean(row.get("season_name") or row.get("season"))
             if not season:
                 continue
             key = (player_id, season)
