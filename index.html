@@ -171,15 +171,17 @@ function simulate(h,a,style,knockout){
  let periodLabel='90 MINUTES';
  if(knockout&&score[0]===score[1]){
    add(90,-1,'⏱️','Extra time','The tie is level after 90 minutes','break');
-   phase(91,105,'extra');phase(106,120,'extra');periodLabel='AFTER EXTRA TIME';
+   phase(91,105,'extra');add(105,-1,'⏸️','Extra-time interval','15 minutes remain','break');phase(106,120,'extra');periodLabel='AFTER EXTRA TIME';
  }
  if(knockout&&score[0]===score[1]){
-   for(let i=0;i<5;i++)for(let side=0;side<2;side++){
-     const taker=pick(active[side].slice(1));
-     const success=Math.random()<Math.max(.55,Math.min(.88,.73+(rating(taker)-75)*.006));
-     if(success)penalties[side]++;
-     add(120+i*2+side,side,success?'⚽':'❌','Penalty '+(i+1)+' · '+taker,success?'Penalty scored':'Penalty missed','penalty');
-     if(penalties[0]!==penalties[1]&&i>=2&&Math.abs(penalties[0]-penalties[1])>4-i)break;
+   for(let i=0;i<5;i++){
+     for(let side=0;side<2;side++){
+       const taker=pick(active[side].slice(1));
+       const success=Math.random()<Math.max(.55,Math.min(.88,.73+(rating(taker)-75)*.006));
+       if(success)penalties[side]++;
+       add(121+i*2+side,side,success?'⚽':'❌','Penalty '+(i+1)+' · '+taker,success?'Penalty scored':'Penalty missed','penalty');
+     }
+     if(Math.abs(penalties[0]-penalties[1])>4-i)break;
    }
    while(penalties[0]===penalties[1]){
      for(let side=0;side<2;side++){
@@ -200,7 +202,7 @@ function simulate(h,a,style,knockout){
    fouls:s.fouls,corners:s.corners,offsides:s.offsides,saves:s.saves,
    cards:s.yellows,reds:s.reds,subs:s.subs
  }));
- add(90,-1,'🏁','Full-time',knockout&&periodLabel==='AFTER EXTRA TIME'?'The match is decided after extra time':'The referee ends the match','fulltime');
+ add(periodLabel==='AFTER EXTRA TIME'?120:90,-1,'🏁',periodLabel==='AFTER EXTRA TIME'?'End of extra time':'Full-time',periodLabel==='AFTER EXTRA TIME'?'The 30 minutes of extra time are complete':'The referee ends the match','fulltime');
  events.sort((a,b)=>a.minute-b.minute);
  return {goals:score,events,stats:matchStats,lineups,teams:[h,a],extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
 }
