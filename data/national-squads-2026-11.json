@@ -208,43 +208,23 @@
     ],
     "Malaysia": [
       {
-        "name": "Haziq Nadzli",
+        "name": "Azri Abdul Ghani",
         "position": "GK"
       },
       {
-        "name": "Sikh Izhan Nazrel Sikh Azman",
+        "name": "Syihan Hazmi",
         "position": "GK"
       },
       {
-        "name": "Haziq Aiman Esa",
+        "name": "Muhd Haziq Nadzli",
         "position": "GK"
-      },
-      {
-        "name": "Quentin Cheng",
-        "position": "DF"
-      },
-      {
-        "name": "Ahmad Zikri Khalili",
-        "position": "DF"
-      },
-      {
-        "name": "Harith Haiqal Adam Afkar",
-        "position": "DF"
-      },
-      {
-        "name": "Rodney Celvin Akwensivie",
-        "position": "DF"
-      },
-      {
-        "name": "Ubaidullah Shamsul Fazili",
-        "position": "DF"
-      },
-      {
-        "name": "Azam Azmi Murad",
-        "position": "DF"
       },
       {
         "name": "Daniel Ting",
+        "position": "DF"
+      },
+      {
+        "name": "Harith Haiqal",
         "position": "DF"
       },
       {
@@ -252,7 +232,23 @@
         "position": "DF"
       },
       {
-        "name": "Nooa Laine",
+        "name": "Manuel Hidalgo",
+        "position": "MF"
+      },
+      {
+        "name": "Brad Tapp",
+        "position": "MF"
+      },
+      {
+        "name": "Ubaidullah Shamsul",
+        "position": "MF"
+      },
+      {
+        "name": "Quentin Cheng",
+        "position": "MF"
+      },
+      {
+        "name": "Faisal Halim",
         "position": "MF"
       },
       {
@@ -260,23 +256,39 @@
         "position": "MF"
       },
       {
-        "name": "Ryan Lambert",
+        "name": "Arif Aiman bin Mohd Hanapi",
         "position": "MF"
       },
       {
-        "name": "Safawi Rasid",
+        "name": "Nathaniel Shio Hong Wan",
         "position": "MF"
       },
       {
-        "name": "Ahmad Haziq Kutty Abba",
+        "name": "Fergus Tierney",
         "position": "MF"
       },
       {
-        "name": "Endrick dos Santos",
+        "name": "Nooa Laine",
         "position": "MF"
       },
       {
-        "name": "Romel Morales",
+        "name": "Paulo Josue",
+        "position": "MF"
+      },
+      {
+        "name": "Syahmi Safari",
+        "position": "MF"
+      },
+      {
+        "name": "Nazmi Faiz",
+        "position": "MF"
+      },
+      {
+        "name": "La'Vere Corbin-Ong",
+        "position": "MF"
+      },
+      {
+        "name": "Bergson Gustavo Silveira da Silva",
         "position": "FW"
       },
       {
@@ -284,30 +296,14 @@
         "position": "FW"
       },
       {
-        "name": "A. Selvan",
-        "position": "FW"
-      },
-      {
-        "name": "Paulo Josue",
-        "position": "FW"
-      },
-      {
-        "name": "Fergus Tierney",
-        "position": "FW"
-      },
-      {
-        "name": "Richard Chin",
-        "position": "FW"
-      },
-      {
-        "name": "Ramadhan Saifullah",
+        "name": "Stuart Wilkin",
         "position": "FW"
       }
     ]
   },
   "sources": {
     "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting.",
-    "Malaysia": "FAM 3 November 2026 squad announcement, corrected for six Selangor injury withdrawals and five replacements reported 10 November 2026 by The Star. This is the 23-player updated match squad."
+    "Malaysia": "ScoutBase current Malaysia squad snapshot, accessed 23 November 2026. Independent reference data, not an official FAM call-up announcement."
   },
   "refresh": {
     "provider": "ScoutBase",
