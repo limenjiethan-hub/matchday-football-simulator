@@ -1,4 +1,4 @@
-name: Build compact squad database
+name: Build season-partitioned squad database
 on:
   push:
     paths:
@@ -18,16 +18,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install duckdb
-      - name: Build static squad index
+      - name: Build every published season
         run: python scripts/build_squads.py
-      - name: Commit refreshed squad index
+      - name: Commit refreshed season partitions
         run: |
-          if git ls-files --error-unmatch data/squads-2026-27.json >/dev/null 2>&1 && git diff --quiet -- data/squads-2026-27.json; then
-            echo "Squad index unchanged"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/squads-*.json
+          if git diff --cached --quiet; then
+            echo "Squad database unchanged"
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -f data/squads-2026-27.json
-            git commit -m "Update compact 2026/27 squad database"
+            git commit -m "Update season-partitioned club squad database"
             git push
           fi
