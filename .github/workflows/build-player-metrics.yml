@@ -1,0 +1,46 @@
+name: Build FBref player ratings and form
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 1"
+  push:
+    paths:
+      - ".github/workflows/build-player-metrics.yml"
+      - "scripts/build_player_metrics.py"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/matchday-fbref-cache
+            /tmp/matchday-reep
+          key: matchday-player-data-\${{ runner.os }}-\${{ github.run_id }}
+          restore-keys: |
+            matchday-player-data-\${{ runner.os }}-
+      - name: Install data tools
+        run: pip install "soccerdata==1.8.8" pandas
+      - name: Validate rating pipeline syntax
+        run: python -m py_compile scripts/build_player_metrics.py
+      - name: Build player performance ratings and recent form
+        run: python scripts/build_player_metrics.py
+      - name: Commit player metrics
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/player-metrics-2026-27.json
+          if git diff --cached --quiet; then
+            echo "Player metrics unchanged"
+          else
+            git commit -m "Update FBref-derived player ratings and form"
+            git pull --rebase origin main
+            git push
+          fi
