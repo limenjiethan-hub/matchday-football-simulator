@@ -159,6 +159,11 @@ def main():
                 "aliases": [a for a in aliases if a],
             }
 
+    debug_targets = {"declanrice", "bukayosaka", "erlinghaaland", "kylianmbappe"}
+    debug_ids = {pid for pid, profile in profiles.items() if norm(profile["name"]) in debug_targets}
+    debug_rows = {pid: [] for pid in debug_ids}
+    print("Debug player IDs:", {profiles[pid]["name"]: pid for pid in debug_ids}, flush=True)
+
     aggregates = defaultdict(lambda: {
         "minutes": 0.0, "appearances": 0.0, "goals": 0.0, "assists": 0.0,
         "yellow": 0.0, "second_yellow": 0.0, "red": 0.0,
@@ -184,6 +189,8 @@ def main():
             season = clean(row.get("season_name") or row.get("season"))
             if not season:
                 continue
+            if player_id in debug_rows and len(debug_rows[player_id]) < 5:
+                debug_rows[player_id].append({key: row.get(key) for key in ("season_name", "competition_name", "team_name", "minutes_played", "nb_on_pitch", "goals", "assists")})
             key = (player_id, season)
             a = aggregates[key]
             a["minutes"] += parse_number(row.get("minutes_played"))
@@ -195,6 +202,12 @@ def main():
             a["red"] += parse_number(row.get("direct_red_cards"))
             a["goals_conceded"] += parse_number(row.get("goals_conceded"))
             a["clean_sheets"] += parse_number(row.get("clean_sheets"))
+
+    for pid, rows in debug_rows.items():
+        print(f"DEBUG {profiles[pid]['name']} raw performance rows: {rows}", flush=True)
+        for (candidate_id, season), stats in aggregates.items():
+            if candidate_id == pid:
+                print(f"DEBUG {profiles[pid]['name']} aggregate {season}: {stats}", flush=True)
 
     chosen = {}
     for (player_id, season), stats in aggregates.items():
