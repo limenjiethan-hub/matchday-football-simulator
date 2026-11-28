@@ -155,7 +155,7 @@ footer{color:#8792a7}
 <div class="field"><label>Simulation style</label><select id="style"><option value="balanced">Realistic</option><option value="chaos">High drama</option><option value="low">Low scoring</option></select></div>
 </div>
 <div class="actions"><button class="primary" id="simulate">▶ SIMULATE MATCH</button><button class="secondary" id="swap">⇄ Swap teams</button><button class="secondary" id="reset">Reset</button></div>
-<div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="clubSquadCount">Checking current club squads…</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill">Custom teams supported</span></div>
+<div class="coverage"><span class="pill" id="nationalCount">National teams loaded</span><span class="pill" id="clubCount">Club directory loaded</span><span class="pill" id="clubSquadCount">Checking current club squads…</span><span class="pill" id="nationalSquadCount">Checking senior squad coverage…</span><span class="pill" id="performanceCount">Loading FBref performance data…</span><span class="pill">Custom teams supported</span></div>
 <div class="notice">Matchday uses sourced player records and never invents missing players or ratings. Club squads are season-specific OpenFootballBase snapshots (2000/01–2026/27). National teams have 223 sourced player pools covering 12,870 records; the November 2026 official senior-squad snapshot is available for a smaller set of teams, with player-pool fallback clearly labelled. National-team pools are not official call-up lists.</div>
 </section>
 <section class="panel">
@@ -190,11 +190,17 @@ document.getElementById('reset').onclick=()=>{document.getElementById('homeSearc
 document.getElementById('squadJson').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());const squads=data.squads||data;const saved=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');let count=0;for(const [teamName,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)continue;saved[teamName]=players.map(p=>typeof p==='string'?p.trim():String(p.name||'').trim()).filter(Boolean);for(const p of players){if(typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Math.max(40,Math.min(99,Number(p.rating)));if(p.position||p.pos)positions[p.name]=p.position||p.pos;}}if(saved[teamName].length>=11)count++;}localStorage.setItem('matchdaySquads',JSON.stringify(saved));localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));alert('Imported squads for '+count+' teams, including supplied ratings and positions.');}catch(err){alert('Could not read that JSON file. Please check its format.')}e.target.value=''};
 document.getElementById('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const raw=await file.text();let added=[];if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(raw);const squads=data.squads||{};const incoming=data.teams||Object.keys(squads).map(name=>({name,type:'club'}));for(const t of incoming){if(t&&t.name)added.push({name:String(t.name).trim(),type:String(t.type||'club').toLowerCase()==='national'?'national':'club',rating:70})}const old=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');for(const [name,players] of Object.entries(squads)){if(!Array.isArray(players)||players.length<11)throw new Error('Squad for '+name+' needs at least 11 players.');const clean=players.map(p=>{if(typeof p==='string')return {name:p.trim()};const item={name:String(p.name||'').trim()};const rating=Number(p.rating);if(p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(rating))item.rating=Math.max(1,Math.min(99,rating));if(p.position||p.pos)item.position=p.position||p.pos;return item;});if(clean.some(p=>!p.name))throw new Error('Every squad player needs a name.');old[name]=clean}localStorage.setItem('matchdaySquads',JSON.stringify(old));}else{for(const line of raw.split(/\r?\n/).filter(Boolean)){const [name,type='club']=line.split(',');if(name.trim())added.push({name:name.trim(),type:type.trim().toLowerCase()==='national'?'national':'club',rating:70})}}const saved=JSON.parse(localStorage.getItem('matchdayExtra')||'[]');const merged=[...saved,...added];localStorage.setItem('matchdayExtra',JSON.stringify(merged));teams.push(...added);refreshList();alert('Imported '+added.length+' teams and '+(file.name.toLowerCase().endsWith('.json')?Object.keys(JSON.parse(raw).squads||{}).length:0)+' squads.');}catch(err){alert('Import failed: '+err.message)}finally{e.target.value=''}};
 
+function normalizePlayerName(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+let activeMetricsEnabled=false;
 function playerRating(name){
  const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
- const raw=saved[name]??playerRatings[name];const value=raw===undefined||raw===null||raw===''?NaN:Number(raw);
+ const key=normalizePlayerName(name);
+ const raw=saved[name]??saved[key]??(activeMetricsEnabled?playerRatings[key]:undefined);
+ const value=raw===undefined||raw===null||raw===''?NaN:Number(raw);
  return Number.isFinite(value)&&value>0?value:null;
 }
+function playerForm(name){const value=activeMetricsEnabled?playerForms[normalizePlayerName(name)]:undefined;return Number.isFinite(Number(value))?Number(value):null}
+function playerStrength(name){const rating=playerRating(name);if(rating===null)return null;const form=playerForm(name);return rating+(form===null?0:(form-6)*1.25)}
 function clamp(n){return Math.max(1,Math.min(99,Math.round(n)))}
 function positionGroup(raw){
  const p=String(raw||'').toUpperCase();
@@ -208,7 +214,7 @@ function selectStartingXI(players){
  const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
  const groups={GK:[],DF:[],MF:[],FW:[]};
  for(const p of players)groups[positionGroup(posMap[p])].push(p);
- const strength=p=>playerRating(p);
+ const strength=p=>playerStrength(p);
  for(const g of Object.keys(groups))groups[g].sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  const xi=[...groups.GK.slice(0,1),...groups.DF.slice(0,4),...groups.MF.slice(0,3),...groups.FW.slice(0,3)];
  const used=new Set(xi);for(const p of players){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
@@ -218,6 +224,21 @@ function selectStartingXI(players){
 function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function pick(a){return a[rand(0,a.length-1)]}
 const playerRatings={};
+const playerForms={};
+let playerMetricsPromise=null;
+async function loadPlayerMetrics(){
+ if(!playerMetricsPromise)playerMetricsPromise=fetch('./data/player-metrics-2026-27.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('FBref player metrics have not been published yet.');return r.json()}).then(data=>{
+  for(const [key,record] of Object.entries(data.by_name||{})){
+   const rating=Number(record.rating),form=Number(record.form);
+   if(Number.isFinite(rating)&&rating>0)playerRatings[key]=rating;
+   if(record.form!==undefined&&record.form!==null&&Number.isFinite(form))playerForms[key]=form;
+  }
+  const coverage=data.coverage||{},pill=document.getElementById('performanceCount');
+  if(pill)pill.textContent=(coverage.reep_matched_players||0).toLocaleString()+' Reep-matched players · '+Object.keys(playerRatings).length.toLocaleString()+' name links · FBref';
+  return data;
+ }).catch(err=>{playerMetricsPromise=null;const pill=document.getElementById('performanceCount');if(pill)pill.textContent='FBref ratings not yet published';throw err});
+ return playerMetricsPromise;
+}
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  const players=imported[t.name+'@'+(t.season||'2026-27')]||imported[t.name];
@@ -227,7 +248,7 @@ function squad(t){
   const clean=players.map(p=>{
    if(typeof p==='string')return p.trim();
    const name=String(p.name||'').trim();
-   if(name&&Number.isFinite(Number(p.rating)))ratings[name]=Math.max(40,Math.min(99,Number(p.rating)));
+   if(name&&p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(Number(p.rating)))ratings[name]=Math.max(1,Math.min(99,Number(p.rating)));
    if(name&&(p.position||p.pos))positions[name]=p.position||p.pos;
    return name;
   }).filter(Boolean).slice(0,23);
@@ -318,12 +339,14 @@ async function loadOpenFootballSquad(t){
 // Download the compact JSON once while the user picks the fixture. No WASM, worker or Parquet engine.
 setTimeout(()=>loadSquadIndex('2026-27').catch(err=>console.warn('Matchday squad index:',err)),250);
 function simulate(h,a,style,knockout){
+ activeMetricsEnabled=(h.season||'2026-27')==='2026-27'&&(a.season||'2026-27')==='2026-27';
  const lineups=[squad(h),squad(a)];
  if(!lineups[0]||!lineups[1]){alert('A real squad is not loaded for one or both teams. Import both squads as JSON before simulating.');return null}
  const rating=name=>playerRating(name);
  const starting=lines=>selectStartingXI(lines);
  lineups[0]=starting(lineups[0]);lineups[1]=starting(lineups[1]);
- const averageRating=lines=>{const values=lines.slice(0,11).map(rating);return values.length===11&&values.every(v=>v!==null)?values.reduce((a,b)=>a+b,0)/11:null};
+ const ratingCoverage=lineups.map(lines=>lines.slice(0,11).filter(p=>rating(p)!==null).length);
+ const averageRating=lines=>{const values=lines.slice(0,11).map(rating).filter(v=>v!==null);return values.length>=8?values.reduce((a,b)=>a+b,0)/values.length:null};
  const hRating=averageRating(lineups[0]),aRating=averageRating(lineups[1]);
  // Only source-supplied or explicitly imported player ratings influence team strength.
  // Missing ratings remain unknown; they are never replaced with fabricated defaults.
@@ -446,17 +469,18 @@ function simulate(h,a,style,knockout){
  }));
  add(periodLabel==='AFTER EXTRA TIME'?120:90,-1,'🏁',periodLabel==='AFTER EXTRA TIME'?'End of extra time':'Full-time',periodLabel==='AFTER EXTRA TIME'?'The 30 minutes of extra time are complete':'The referee ends the match','fulltime');
  events.sort((a,b)=>a.minute-b.minute);
- return {goals:score,events,stats:matchStats,lineups,teams:[h,a],teamRatings:[hRating,aRating],strength,extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
+ return {goals:score,events,stats:matchStats,lineups,teams:[h,a],teamRatings:[hRating,aRating],ratingCoverage,strength,extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
 }
 document.getElementById('simulate').onclick=async()=>{let h=team(document.getElementById('homeSearch').value,document.getElementById('homeType').value,document.getElementById('homeSeason').value),a=team(document.getElementById('awaySearch').value,document.getElementById('awayType').value,document.getElementById('awaySeason').value);if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}if(!h.known||!a.known){alert('Choose teams from the directory, or import them first.');return}const btn=document.getElementById('simulate');btn.disabled=true;const oldLabel=btn.textContent;btn.textContent='LOADING REAL SQUADS…';try{const loaded=await Promise.all([loadOpenFootballSquad(h),loadOpenFootballSquad(a)]);if(!loaded[0]||!loaded[1]){const failed=!loaded[0]?h:a;alert(failed._squadNote||('No usable published squad or player pool with at least 11 named players was found for '+failed.name+'. Check the selected season or import a sourced squad JSON.'));return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});}catch(err){alert('Could not load live squads: '+err.message+'. Check your connection and try again.');}finally{btn.disabled=false;btn.textContent=oldLabel;}};
 function ratingForDisplay(name){const value=playerRating(name);return value===null?'Unrated':value+' OVR'}
+function formForDisplay(name){const value=playerForm(name);return value===null?'Form unavailable':'Form '+value.toFixed(1)+'/10'}
 function render(m){document.getElementById('homeName').textContent=m.teams[0].name;document.getElementById('awayName').textContent=m.teams[1].name;document.getElementById('score').textContent=m.goals.join(' - ')+(m.penalties&&m.penalties.some(v=>v>0)?' ('+m.penalties.join(' - ')+')':'');document.getElementById('matchStatus').textContent=m.penalties&&m.penalties.some(v=>v>0)?'AFTER PENALTIES':m.periodLabel||'FULL TIME';let [h,a]=m.teams,[x,y]=m.stats;
-const ratingLabel=v=>v===null?'Not rated from available data':v.toFixed(1)+'/99 average';
-document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">${esc(h.name)} squad rating: ${ratingLabel(m.teamRatings?.[0]??null)}</span><span class="pill">${esc(a.name)} squad rating: ${ratingLabel(m.teamRatings?.[1]??null)}</span></div><p class="tiny muted">Squad ratings use only player ratings supplied with the source data or explicitly imported by you. Unrated players are not assigned invented scores; when either XI is unrated, no rating advantage is applied.</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 ${x.subs+y.subs} substitutions</span><span class="pill">🟥 ${x.reds+y.reds} red cards</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
+const ratingLabel=(v,count)=>v===null?'Insufficient FBref ratings':v.toFixed(1)+'/99 · '+count+'/11 rated';
+document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">${esc(h.name)} squad rating: ${ratingLabel(m.teamRatings?.[0]??null,m.ratingCoverage?.[0]??0)}</span><span class="pill">${esc(a.name)} squad rating: ${ratingLabel(m.teamRatings?.[1]??null,m.ratingCoverage?.[1]??0)}</span></div><p class="tiny muted">Player ratings are a position-adjusted index derived from FBref season statistics, not official EA/FIFA ratings. Current form is derived from up to five recent Big-5 appearances when available. Unrated players are never assigned invented scores; a team-strength advantage is used only when both XIs have at least eight rated starters.</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 ${x.subs+y.subs} substitutions</span><span class="pill">🟥 ${x.reds+y.reds} red cards</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
 let keys=[['Possession','pos','%'],['Shots','shots',''],['Shots on target','sot',''],['Expected goals','xg',''],['Passes','passes',''],['Pass accuracy','accuracy','%'],['Tackles','tackles',''],['Fouls','fouls',''],['Corners','corners',''],['Offsides','offsides',''],['Saves','saves',''],['Yellow cards','cards',''],['Red cards','reds',''],['Substitutions','subs','']];
 document.getElementById('stats').innerHTML='<h3>Detailed statistics</h3>'+keys.map(([n,k,u])=>statrow(n,x[k],y[k],u)).join('');
-document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3><p class="tiny muted">Season ${esc((m.teams[i].season||'2026-27').replace('-','/'))} · ${esc(m.teams[i]._squadSource||'User-imported squad')}</p>${m.teams[i]._poolNote?`<p class="tiny muted">${esc(m.teams[i]._poolNote)}</p>`:''}${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)})</span></div>`).join('')}<p class="tiny muted">Substitutes · ratings appear only when supplied by imported data</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
+document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3><p class="tiny muted">Season ${esc((m.teams[i].season||'2026-27').replace('-','/'))} · ${esc(m.teams[i]._squadSource||'User-imported squad')}</p>${m.teams[i]._poolNote?`<p class="tiny muted">${esc(m.teams[i]._poolNote)}</p>`:''}${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} · ${formForDisplay(p)})</span></div>`).join('')}<p class="tiny muted">Substitutes · ratings appear only when supplied by imported data</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id==='overview'?'block':'none');window.matchdayLatest=m;saveMatchHistory(m)}
 function saveMatchHistory(m){
  const history=JSON.parse(localStorage.getItem('matchdayHistory')||'[]');
