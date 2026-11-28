@@ -77,10 +77,10 @@ citizenship_rows = con.execute(f'''
 
 def pos(v):
     s = str(v or "").lower()
-    if "goal" in s or s in ("gk", "keeper"): return "GK"
-    if "def" in s or s in ("df", "cb", "lb", "rb"): return "DF"
+    if "goal" in s or "keeper" in s or s == "gk": return "GK"
     if "mid" in s or s in ("mf", "cm", "dm", "am"): return "MF"
-    if "attack" in s or "forward" in s or s in ("fw", "st", "wing"): return "FW"
+    if "def" in s or "back" in s or s in ("df", "cb", "lb", "rb", "wb"): return "DF"
+    if any(term in s for term in ("attack", "forward", "strik", "wing")) or s in ("fw", "st", "cf"): return "FW"
     return "MF"
 
 by_team = {}
@@ -240,7 +240,18 @@ def wiki_squad(team):
                                     headers=WIKI_HEADERS, timeout=12)
         if response.status_code != 200: return team, []
         soup = BeautifulSoup(response.text,"html.parser")
+        if WOMEN_MARKERS.search(title):
+            return team, []
         for table in soup.find_all("table"):
+            heading = table.find_previous(["h2","h3","h4"])
+            caption = table.find("caption")
+            context = " ".join([
+                title,
+                heading.get_text(" ",strip=True) if heading else "",
+                caption.get_text(" ",strip=True) if caption else "",
+            ]).lower()
+            if WOMEN_MARKERS.search(context):
+                continue
             try:
                 frames = pd.read_html(io.StringIO(str(table)))
             except Exception:
@@ -274,21 +285,13 @@ def wiki_squad(team):
 
 wiki_results=[]
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-    # Always check for a published senior-team squad table. A country can have
-    # hundreds of citizenship matches in Transfermarkt while its actual current
-    # squad is only 23-26 players; skipping Wikipedia when the pool already has
-    # 11 names hid those current selections.
+    # Check published senior-team squad tables, but merge only identities that
+    # also occur in the men's national-team appearance/association pool. This
+    # prevents a women's table embedded on a national-team page contaminating
+    # the men's simulator database.
     futures=[executor.submit(wiki_squad,team) for team in teams]
     for future in concurrent.futures.as_completed(futures):
         wiki_results.append(future.result())
-for team, squad in wiki_results:
-    if len(squad)>=11:
-        bucket=by_team.setdefault(key(team),{})
-        for player in squad:
-            # Prefer the published squad-table row for the same identity so its
-            # position and source take priority over a generic nationality row.
-            bucket[norm(player["name"])] = player
-
 # Add real player appearances from the 11footy national-team match dataset.
 # The nations split contains national-team competitions only. For each team, use
 # the most recent international match squads first, then recent prior lineups to
@@ -343,6 +346,30 @@ for country, players in appearance_pools.items():
     bucket = by_team.setdefault(country, {})
     for player_key, player in players.items():
         bucket.setdefault(player_key, player)
+
+# Apply Wikipedia squad-table positions and shirt numbers only to known men's
+# senior-team identities; keep their recorded appearance dates and caps.
+wiki_unmatched = 0
+wiki_matched = 0
+for team, squad in wiki_results:
+    if len(squad) < 11:
+        continue
+    bucket = by_team.get(key(team), {})
+    for player in squad:
+        player_key = norm(player["name"])
+        existing = bucket.get(player_key)
+        if not existing:
+            wiki_unmatched += 1
+            continue
+        updated = dict(existing)
+        updated.update(player)
+        if existing.get("lastInternationalAppearance"):
+            updated["lastInternationalAppearance"] = existing["lastInternationalAppearance"]
+        if existing.get("internationalCaps") is not None:
+            updated["internationalCaps"] = existing["internationalCaps"]
+        bucket[player_key] = updated
+        wiki_matched += 1
+print(f"Wikipedia squad tables matched {wiki_matched} known player identities; skipped {wiki_unmatched} unmatched entries.", flush=True)
 
 output = {}
 def source_priority(player):
