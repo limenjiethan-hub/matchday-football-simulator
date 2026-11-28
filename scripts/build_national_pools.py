@@ -131,9 +131,9 @@ profile_cols = [r[0] for r in con.execute(
 def profile_col(options):
     return next((x for x in options if x in profile_cols), None)
 extra_name = profile_col(["player_name", "Player Name", "name"])
-extra_pos = profile_col(["Position", "position", "player_main_position"])
-extra_citizenship = profile_col(["Citizenship Country", "country_of_citizenship", "citizenship_country"])
-extra_birth = profile_col(["Place of birth Country", "country_of_birth", "place_of_birth_country"])
+extra_pos = profile_col(["position", "main_position", "player_main_position"])
+extra_citizenship = profile_col(["citizenship", "country_of_citizenship", "citizenship_country"])
+extra_birth = profile_col(["country_of_birth", "place_of_birth_country"])
 if not extra_name or not extra_citizenship:
     raise SystemExit(f"Supplemental player profile columns not found: {profile_cols}")
 extra_pos_sql = f'"{extra_pos}"' if extra_pos else "NULL"
