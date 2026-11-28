@@ -262,9 +262,10 @@ async function loadOpenFootballSquad(t){
   let selected=data.teams&&data.teams[t.name];
   let source='Published senior squad · '+data.season;
   if(!Array.isArray(selected)||selected.length<11){
-   const pools=await fetch('./data/national-player-pools-2026-27.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('National player-pool database unavailable ('+r.status+').');return r.json()});
-   selected=pools.teams&&pools.teams[t.name];
-   source='Nationality-based player pool · '+(pools.season||'2026/27')+' (not an official call-up list)';
+   const poolKey=String(t.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+   const pools=await fetch('./data/national-pools/'+poolKey+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Preloaded player pool for '+t.name+' unavailable ('+r.status+').');return r.json()});
+   selected=pools.players;
+   source='Preloaded national-team player pool · '+(pools.season||'2026/27')+' (source labels identify historical appearances, citizenship or other records; not an official call-up list)';
   }
   if(!Array.isArray(selected)||selected.length<11)return false;
   const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
