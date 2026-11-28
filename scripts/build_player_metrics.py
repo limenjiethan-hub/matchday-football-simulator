@@ -591,14 +591,15 @@ def main():
     form = build_form(processed, alias_to_id, ratings)
     by_name = {}
     ambiguous = set()
-    for rid, metric in ratings.items():
+    for rid in set(ratings) | set(form):
+        metric = ratings.get(rid)
         entry = {
             "name": canonical.get(rid, ""),
-            "rating": metric["rating"],
-            "position": metric["position"],
-            "minutes": metric["minutes"],
-            "confidence": metric["confidence"],
-            "rating_source": "FBref-derived position-adjusted season performance index",
+            "rating": metric["rating"] if metric else None,
+            "position": metric["position"] if metric else None,
+            "minutes": metric["minutes"] if metric else 0,
+            "confidence": metric["confidence"] if metric else 0,
+            "rating_source": "FBref-derived position-adjusted season performance index" if metric else "FBref recent match reports; no season rating",
         }
         if rid in form:
             entry.update(form[rid])
