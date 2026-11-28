@@ -85,56 +85,36 @@ function pick(a){return a[rand(0,a.length-1)]}
 const playerRatings={'David Raya':85,'William Saliba':89,'Gabriel Magalhaes':88,'Ben White':84,'Jurrien Timber':85,'Declan Rice':91,'Martin Odegaard':89,'Mikel Merino':84,'Bukayo Saka':91,'Gabriel Martinelli':85,'Viktor Gyokeres':87,'Leandro Trossard':84,'Ethan Nwaneri':78,'Myles Lewis-Skelly':82,'Kai Havertz':84,'Cristhian Mosquera':78,'Riccardo Calafiori':84,'Christian Norgaard':80};
 function squad(t){const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const players=imported[t.name];if(Array.isArray(players)&&players.length>=11){const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');return players.map(p=>{if(typeof p==='string')return p;const name=String(p.name||'').trim();if(Number.isFinite(Number(p.rating)))ratings[name]=Math.max(40,Math.min(99,Number(p.rating)));return name}).filter(Boolean).slice(0,18).map((name,i)=>{return name})}if(t.name==='Arsenal')return ['David Raya','William Saliba','Gabriel Magalhaes','Ben White','Jurrien Timber','Declan Rice','Martin Odegaard','Mikel Merino','Bukayo Saka','Gabriel Martinelli','Viktor Gyokeres','Leandro Trossard','Ethan Nwaneri','Myles Lewis-Skelly','Kai Havertz','Cristhian Mosquera','Riccardo Calafiori','Christian Norgaard'];return null}
 
-let ofbConnectionPromise=null;
-function withTimeout(promise,ms,label){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out after '+Math.round(ms/1000)+'s')),ms))])}
-async function openFootballBase(){
- if(ofbConnectionPromise)return ofbConnectionPromise;
- ofbConnectionPromise=(async()=>{
-  const base=new URL('https://florentfougeres.github.io/OpenFootballBase/data/');
-  const manifestResponse=await withTimeout(fetch(new URL('manifest.json',base),{cache:'no-cache'}),12000,'Squad database manifest');
-  if(!manifestResponse.ok)throw new Error('Squad database unavailable ('+manifestResponse.status+')');
-  const manifest=await manifestResponse.json();
-  const season=manifest.seasons?.['2026/27']||manifest.seasons?.['2025/26'];
-  if(!season?.files?.squad?.path)throw new Error('No current-season squad file was published.');
-  const duckdb=await withTimeout(import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm'),12000,'Match engine download');
-  const bundle=await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-  const workerResponse=await withTimeout(fetch(bundle.mainWorker),12000,'Match engine worker download');
-  if(!workerResponse.ok)throw new Error('Match engine worker download failed ('+workerResponse.status+')');
-  const workerBlob=URL.createObjectURL(new Blob([await workerResponse.blob()],{type:'text/javascript'}));
-  const worker=new Worker(workerBlob);
-  const db=new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(),worker);
-  await withTimeout(db.instantiate(bundle.mainModule,bundle.pthreadWorker),20000,'Match engine startup');
-  URL.revokeObjectURL(workerBlob);
-  const fileUrl=new URL(season.files.squad.path,base).href;
-  await withTimeout(db.registerFileURL('matchday-current-squads.parquet',fileUrl,duckdb.DuckDBDataProtocol.HTTP,false),12000,'Squad file connection');
-  const conn=await db.connect();
-  await withTimeout(conn.query("CREATE VIEW matchday_squads AS SELECT * FROM read_parquet('matchday-current-squads.parquet')"),20000,'Squad index');
-  return {conn,season:manifest.seasons['2026/27']?'2026/27':'2025/26',manifest};
- })().catch(err=>{ofbConnectionPromise=null;throw err});
- return ofbConnectionPromise;
+let squadIndexPromise=null,squadIndexSeason='2026/27';
+function loadSquadIndex(){
+ if(!squadIndexPromise)squadIndexPromise=fetch('./data/squads-2026-27.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('Compact squad index unavailable ('+r.status+'). The database is still being built.');return r.json()}).then(data=>{squadIndexSeason=data.season||'2026/27';return data.clubs||{} }).catch(err=>{squadIndexPromise=null;throw err});
+ return squadIndexPromise;
 }
+function clubKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\b(fc|afc|cf|sc|ac|f\\.?c\\.?|football club)\\b/g,'').replace(/[^a-z0-9]/g,'')}
 async function loadOpenFootballSquad(t){
  if(t.type!=='club')return false;
  const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
- const {conn,season}=await openFootballBase();
- const needle=t.name.toLowerCase().replace(/'/g,"''");
- const rows=await withTimeout(conn.query("SELECT club, player, shirt_number, position FROM matchday_squads WHERE club=(SELECT club FROM matchday_squads WHERE lower(club) LIKE '%"+needle+"%' GROUP BY club ORDER BY CASE WHEN lower(club)='"+needle+"' THEN 0 ELSE 1 END, length(club), count(*) DESC LIMIT 1) ORDER BY shirt_number NULLS LAST, player LIMIT 30"),15000,'Club squad search');
- const found=rows.toArray().map(r=>r.toJSON());
- if(!found.length) return false;
- const exact=found.filter(r=>String(r.club||'').toLowerCase()===needle);
- const chosen=exact.length?exact:found;
- const players=chosen.map(r=>String(r.player||'').trim()).filter(Boolean);
+ const index=await loadSquadIndex(),needle=clubKey(t.name);
+ const names=Object.keys(index);
+ const exact=names.find(n=>clubKey(n)===needle);
+ const candidates=exact?[exact]:names.filter(n=>clubKey(n).includes(needle)||needle.includes(clubKey(n)));
+ if(!candidates.length)return false;
+ candidates.sort((x,y)=>Math.abs(clubKey(x).length-needle.length)-Math.abs(clubKey(y).length-needle.length));
+ const selected=index[candidates[0]]||[];
+ const players=selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean);
  const unique=[...new Set(players)];
  if(unique.length<11)return false;
- local[t.name]=unique.slice(0,23);
+ local[t.name]=selected.slice(0,23);
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
- unique.forEach(name=>{if(!ratings[name])ratings[name]=70});
+ selected.forEach(p=>{if(p&&typeof p==='object'&&p.name&&Number.isFinite(Number(p.rating)))ratings[p.name]=Number(p.rating);else if(typeof p==='string'&&!ratings[p])ratings[p]=70});
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
- t._squadSource='OpenFootballBase '+season;
+ t._squadSource='OpenFootballBase '+squadIndexSeason;
  return true;
 }
+// Download the compact JSON once while the user picks the fixture. No WASM, worker or Parquet engine.
+setTimeout(()=>loadSquadIndex().catch(err=>console.warn('Matchday squad index:',err)),250);
 function simulate(h,a,style,knockout){
  const lineups=[squad(h),squad(a)];
  if(!lineups[0]||!lineups[1]){alert('A real squad is not loaded for one or both teams. Import both squads as JSON before simulating.');return null}
