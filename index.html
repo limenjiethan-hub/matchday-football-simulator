@@ -265,7 +265,7 @@ async function loadSquadIndex(season='2026-27'){
  if(!squadIndexPromises[season])squadIndexPromises[season]=fetch('./data/squads-'+season+'.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('No published club-squad partition exists for '+season.replace('-','/')+'.');return r.json()}).catch(err=>{delete squadIndexPromises[season];throw err});
  return squadIndexPromises[season].then(data=>{const pill=document.getElementById('clubSquadCount');if(pill){const clubs=Object.values(data.clubs||{});const playerCount=clubs.reduce((sum,players)=>sum+(Array.isArray(players)?players.length:0),0);pill.textContent=clubs.length.toLocaleString()+' clubs · '+playerCount.toLocaleString()+' player records ('+(data.season||season.replace('-','/'))+')'}return data});
 }
-function clubKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\b(fc|afc|cf|sc|ac|f\\.?c\\.?|football club)\\b/g,'').replace(/[^a-z0-9]/g,'')}
+function clubKey(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(?:football club|afc|fc|cf|sc|ac)\b|f\.?c\.?/g,'').replace(/[^a-z0-9]/g,'')}
 let nationalSquadPromise=null;
 function nationalPoolSlug(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 const nationalPoolCache={};
