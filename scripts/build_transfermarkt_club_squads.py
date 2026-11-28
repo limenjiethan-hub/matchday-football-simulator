@@ -25,7 +25,7 @@ BAD_CLUBS = {
     "none", "-", "--", "---", "—", "–"
 }
 YOUTH_MARKERS = re.compile(
-    r"(?i)(?:\bU[- ]?(?:17|18|19|20|21|23)\b|\bunder[- ]?(?:17|18|19|20|21|23)\b|\byouth\b|\bjunior\b)"
+    r"(?i)(?:\bU[- ]?(?:15|16|17|18|19|20|21|23)\b|\bunder[- ]?(?:15|16|17|18|19|20|21|23)\b|\b(?:youth|junior|primavera|reserve|reserves|academy|development squad|second team)\b|\bB[- ]?team\b|\b(?:B|II|2)\b$)"
 )
 WOMEN_MARKERS = re.compile(r"(?i)(women|woman|ladies|femenino|femminile|frauen|wfc)")
 
