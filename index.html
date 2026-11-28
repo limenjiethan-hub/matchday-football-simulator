@@ -267,7 +267,7 @@ async function loadPlayerMetrics(){
 function playerRatingSource(name){const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';return playerRatingSources[key]||'Unrated'}
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
- const season=t.season||'2026-27';const players=imported[t.name+'@'+season+'@full-v2']||imported[t.name+'@'+season]||imported[t.name];
+ const season=t.season||'2026-27';const players=imported[t.name+'@'+season+'@full-v3']||imported[t.name+'@'+season]||imported[t.name];
  if(Array.isArray(players)&&players.length>=11){
   const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
@@ -379,7 +379,7 @@ async function loadOpenFootballSquad(t){
   const season=t.season||'2026-27';
   if(season!=='2026-27'){t._squadNote='National player pools are available for 2026/27 only. Select the 2026/27 season.';return false;}
   if(Array.isArray(local[t.name])&&local[t.name].length>=11)return applyCachedSource(t.name,'User-imported squad');
-  if(Array.isArray(local[t.name+'@'+season+'@full-v2'])&&local[t.name+'@'+season+'@full-v2'].length>=11)return applyCachedSource(t.name+'@'+season+'@full-v2','Cached national squad');
+  if(Array.isArray(local[t.name+'@'+season+'@full-v3'])&&local[t.name+'@'+season+'@full-v3'].length>=11)return applyCachedSource(t.name+'@'+season+'@full-v3','Cached national squad');
   let selected=[],source='';
   try{
    const data=await loadNationalSquads();
@@ -401,8 +401,8 @@ async function loadOpenFootballSquad(t){
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
   selected.forEach(p=>{if(p&&p.name&&p.position)positions[p.name]=p.position});
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
-  local[t.name+'@'+season+'@full-v2']=selected;
-  sources[t.name+'@'+season+'@full-v2']=source;
+  local[t.name+'@'+season+'@full-v3']=selected;
+  sources[t.name+'@'+season+'@full-v3']=source;
   localStorage.setItem('matchdaySquads',JSON.stringify(local));
   localStorage.setItem('matchdaySquadSources',JSON.stringify(sources));
   t._squadSource=source;
@@ -412,7 +412,7 @@ async function loadOpenFootballSquad(t){
  if(isExcludedSeniorClub(t.name))return false;
  // A legacy unversioned squad is an explicit user import; keep it available as an override.
  if(Array.isArray(local[t.name])&&local[t.name].length>=11)return applyCachedSource(t.name,'User-imported squad');
- if(Array.isArray(local[t.name+'@'+season+'@full-v2'])&&local[t.name+'@'+season+'@full-v2'].length>=11)return applyCachedSource(t.name+'@'+season+'@full-v2','Cached club squad');
+ if(Array.isArray(local[t.name+'@'+season+'@full-v3'])&&local[t.name+'@'+season+'@full-v3'].length>=11)return applyCachedSource(t.name+'@'+season+'@full-v3','Cached club squad');
  const seasonData=await loadSquadIndex(season);
  const index=seasonData.clubs||{};
  const needle=clubKey(t.name),names=Object.keys(index);
@@ -467,8 +467,8 @@ async function loadOpenFootballSquad(t){
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(Number(p.rating))&&Number(p.rating)>0)ratings[p.name]=Math.max(1,Math.min(99,Number(p.rating)));if(p.position)positions[p.name]=p.position}});
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
  if(uniqueNames.length===0)return false;
- local[t.name+'@'+season+'@full-v2']=selected;
- sources[t.name+'@'+season+'@full-v2']=source;
+ local[t.name+'@'+season+'@full-v3']=selected;
+ sources[t.name+'@'+season+'@full-v3']=source;
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
  localStorage.setItem('matchdaySquadSources',JSON.stringify(sources));
  t._squadSource=source;
