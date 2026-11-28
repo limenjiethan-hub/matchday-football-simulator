@@ -234,7 +234,7 @@ async function loadPlayerMetrics(){
    if(record.form!==undefined&&record.form!==null&&Number.isFinite(form))playerForms[key]=form;
   }
   const coverage=data.coverage||{},pill=document.getElementById('performanceCount');
-  if(pill)pill.textContent=(coverage.reep_matched_players||0).toLocaleString()+' Reep-matched players · '+Object.keys(playerRatings).length.toLocaleString()+' name links · FBref';
+  if(pill)pill.textContent=(coverage.reep_matched_players||0).toLocaleString()+' rated players · '+(coverage.players_with_form||0).toLocaleString()+' with form · FBref';
   return data;
  }).catch(err=>{playerMetricsPromise=null;const pill=document.getElementById('performanceCount');if(pill)pill.textContent='FBref ratings not yet published';throw err});
  return playerMetricsPromise;
@@ -499,6 +499,7 @@ document.getElementById('showHistory').onclick=()=>{
 };
 function statrow(name,l,r,unit=''){let total=Number(l)+Number(r)||1;return `<div class="stat"><b>${l}${unit}</b><div><div style="text-align:center;font-size:11px;color:#727b8b;margin-bottom:5px">${name}</div><div class="bar"><span style="width:${l/total*100}%"></span><span style="width:${r/total*100}%"></span></div></div><b>${r}${unit}</b></div>`}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id===b.dataset.tab?'block':'none')});
+loadPlayerMetrics().catch(()=>{});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body></html>
