@@ -72,6 +72,9 @@ function refreshList(){let side=document.activeElement&&document.activeElement.i
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 refreshList();
 ['home','away'].forEach(side=>{document.getElementById(side+'Type').addEventListener('change',refreshList);document.getElementById(side+'Search').addEventListener('input',refreshList);});
+// Warm the squad engine while the user chooses teams, not after pressing Simulate.
+let squadEngineReady=false,squadEngineError=null;
+setTimeout(()=>{openFootballBase().then(()=>{squadEngineReady=true;const b=document.getElementById('simulate');if(b&&!b.disabled)b.title='Squad database ready'}).catch(err=>{squadEngineError=err;console.warn('Matchday squad engine:',err)})},1200);
 function team(name,type){let t=teams.find(x=>x.name.toLowerCase()===name.trim().toLowerCase());return {name:name.trim(),type:t?.type||type}}
 document.getElementById('swap').onclick=()=>{let h=document.getElementById('homeSearch'),a=document.getElementById('awaySearch');[h.value,a.value]=[a.value,h.value]};
 document.getElementById('reset').onclick=()=>{document.getElementById('homeSearch').value='Arsenal';document.getElementById('awaySearch').value='Real Madrid';document.getElementById('match').style.display='none'};
