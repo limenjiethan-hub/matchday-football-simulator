@@ -374,7 +374,7 @@ for team in teams:
         -int(p.get("internationalCaps",0)),
         p["name"]
     ))
-    output[team] = players[:60]
+    output[team] = players
 payload = {
     "season": "2026/27",
     "source": [
