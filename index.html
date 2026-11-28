@@ -340,10 +340,8 @@ async function loadNationalPool(name){
 function poolSourcePriority(p){const s=String(p.source||'');if(s.includes('Wikipedia national-team'))return 0;if(s.includes('current national-team affiliation'))return 1;if(s.includes('11footy recorded national-team'))return 2;if(s.includes('country of citizenship'))return 3;if(s.includes('supplemental profile citizenship'))return 4;if(s.includes('club nationality'))return 5;if(s.includes('birthplace')||s.includes('born in this country'))return 6;return 7}
 function selectNationalPoolSquad(players){
  const sorted=[...players].sort((a,b)=>poolSourcePriority(a)-poolSourcePriority(b)||String(b.lastInternationalAppearance||'').localeCompare(String(a.lastInternationalAppearance||''))||(Number(b.internationalCaps)||0)-(Number(a.internationalCaps)||0));
- const targets={GK:3,DF:7,MF:7,FW:6},selected=[],used=new Set();
- for(const pos of ['GK','DF','MF','FW']){const group=sorted.filter(p=>positionGroup(p.position)===pos);for(const p of group.slice(0,targets[pos])){const k=String(p.name||'').toLowerCase();if(k&&!used.has(k)){selected.push(p);used.add(k)}}}
- for(const p of sorted){if(selected.length>=23)break;const k=String(p.name||'').toLowerCase();if(k&&!used.has(k)){selected.push(p);used.add(k)}}
- return selected.slice(0,23);
+ const seen=new Set();
+ return sorted.filter(p=>{const k=String(p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!k||seen.has(k))return false;seen.add(k);return true});
 }
 let nationalCoveragePromise=null;
 async function loadNationalCoverage(){
@@ -376,13 +374,13 @@ async function loadOpenFootballSquad(t){
   try{
    const data=await loadNationalSquads();
    const official=data.teams&&data.teams[t.name];
-   if(Array.isArray(official)&&official.length>=11){selected=official.slice(0,26);source='Published senior squad · '+data.season;}
+   if(Array.isArray(official)&&official.length>0){selected=official;source='Published senior squad · '+data.season;}
   }catch(error){console.warn('Official national squad snapshot:',error)}
   if(!selected){
    const pool=await loadNationalPool(t.name);
-   if(!Array.isArray(pool.players)||pool.players.length<11)return false;
+   if(!Array.isArray(pool.players)||pool.players.length===0)return false;
    selected=selectNationalPoolSquad(pool.players);
-   if(selected.length<11)return false;
+   if(selected.length===0)return false;
    source='National player pool · '+pool.season+' · appearance/eligibility records, not an official call-up';
    t._poolNote='This is a sourced senior-player pool, not an official current call-up. It may include historical appearances and club-nationality records.';
   }
@@ -409,25 +407,25 @@ async function loadOpenFootballSquad(t){
  // season gaps only, use the separately labelled Transfermarkt profile fallback.
  let selected=exact?(index[exact]||[]):[];
  let source='OpenFootballBase '+(seasonData.season||season.replace('-','/'));
- if(selected.length<11&&season==='2026-27'){
+ if(selected.length<1&&season==='2026-27'){
   try{
    const fallback=await loadTransfermarktClubSquads();
    const fallbackName=Object.keys(fallback.clubs||{}).find(n=>clubKey(n)===needle);
    const fallbackPlayers=fallbackName?fallback.clubs[fallbackName]:[];
-   if(Array.isArray(fallbackPlayers)&&fallbackPlayers.length>=11){
+   if(Array.isArray(fallbackPlayers)&&fallbackPlayers.length>0){
     selected=fallbackPlayers;
     source='Transfermarkt player-profile snapshot · current-club association (not a confirmed matchday squad)';
     t._squadNote='Transfermarkt fallback uses current-club profile associations, not an official matchday squad. Source snapshot dates vary by player.';
    }
   }catch(error){console.warn('Transfermarkt current-club fallback:',error)}
  }
- if(!Array.isArray(selected)||selected.length<11)return false;
+ if(!Array.isArray(selected)||selected.length===0)return false;
  const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}'),positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(Number(p.rating))&&Number(p.rating)>0)ratings[p.name]=Math.max(1,Math.min(99,Number(p.rating)));if(p.position)positions[p.name]=p.position}});
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
- if(uniqueNames.length<11)return false;
- local[t.name+'@'+season]=selected.slice(0,23);
+ if(uniqueNames.length===0)return false;
+ local[t.name+'@'+season]=selected;
  sources[t.name+'@'+season]=source;
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
  localStorage.setItem('matchdaySquadSources',JSON.stringify(sources));
