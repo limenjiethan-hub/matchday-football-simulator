@@ -56,6 +56,7 @@ ntcountry = choose(nc, ["country_id"], "national team country ID")
 cid = choose(cc, ["country_id", "id"], "country ID")
 cname = choose(cc, ["country_name", "name"], "country name")
 pos_sql = f'p."{ppos}"' if ppos else "NULL"
+citizen_col = choose(pc, ["country_of_citizenship", "nationality"], "player citizenship")
 rows = con.execute(f'''
  SELECT c."{cname}", p."{pname}", {pos_sql},
         COALESCE(p.international_caps, 0)
@@ -64,6 +65,13 @@ rows = con.execute(f'''
  JOIN countries c ON n."{ntcountry}" = c."{cid}"
  WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
  ORDER BY c."{cname}", p."{pname}"
+''').fetchall()
+citizenship_rows = con.execute(f'''
+ SELECT p."{citizen_col}", p."{pname}", {pos_sql}
+ FROM players p
+ WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
+   AND p."{citizen_col}" IS NOT NULL
+ ORDER BY p."{citizen_col}", p."{pname}"
 ''').fetchall()
 
 def pos(v):
@@ -77,9 +85,17 @@ def pos(v):
 by_team = {}
 for country, name, position, caps in rows:
     k = key(country)
-    item = {"name": str(name), "position": pos(position)}
+    item = {"name": str(name), "position": pos(position), "source": "recorded current national-team affiliation"}
     if caps is not None: item["internationalCaps"] = int(caps)
     by_team.setdefault(k, {})[norm(name)] = item
+
+# Expand country pools using every recorded player citizenship in the full player
+# profile table. This is a nationality pool, not proof of current eligibility.
+for citizenship, name, position in citizenship_rows:
+    if not citizenship or not name: continue
+    item = {"name": str(name), "position": pos(position),
+            "source": "recorded country of citizenship; eligibility not independently verified"}
+    by_team.setdefault(key(citizenship), {}).setdefault(norm(name), item)
 
 # Merge the existing club-nationality pools as a secondary source, without replacing
 # a player's explicit national-team association.
