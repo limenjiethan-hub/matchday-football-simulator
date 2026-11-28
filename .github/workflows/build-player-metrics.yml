@@ -26,9 +26,9 @@ jobs:
           path: |
             /tmp/matchday-fbref-cache
             /tmp/matchday-reep
-          key: matchday-player-data-\${{ runner.os }}-\${{ github.run_id }}
+          key: matchday-player-data-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
-            matchday-player-data-\${{ runner.os }}-
+            matchday-player-data-${{ runner.os }}-
       - name: Install data tools
         run: |
           pip install "soccerdata==1.8.8" pandas beautifulsoup4
