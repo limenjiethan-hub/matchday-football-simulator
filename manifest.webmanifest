@@ -1,1 +1,16 @@
-{"name": "Matchday Football Simulator", "short_name": "Matchday", "start_url": ".", "display": "standalone", "background_color": "#f4f5f8", "theme_color": "#a90008", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]}
+{
+  "name": "Matchday Football Simulator",
+  "short_name": "Matchday",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#070910",
+  "theme_color": "#b50025",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
