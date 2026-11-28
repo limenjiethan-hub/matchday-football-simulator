@@ -80,36 +80,134 @@ function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 function pick(a){return a[rand(0,a.length-1)]}
 const playerRatings={'David Raya':85,'William Saliba':89,'Gabriel Magalhaes':88,'Ben White':84,'Jurrien Timber':85,'Declan Rice':91,'Martin Odegaard':89,'Mikel Merino':84,'Bukayo Saka':91,'Gabriel Martinelli':85,'Viktor Gyokeres':87,'Leandro Trossard':84,'Ethan Nwaneri':78,'Myles Lewis-Skelly':82,'Kai Havertz':84,'Cristhian Mosquera':78,'Riccardo Calafiori':84,'Christian Norgaard':80};
 function squad(t){const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');const players=imported[t.name];if(Array.isArray(players)&&players.length>=11)return players;if(t.name==='Arsenal')return ['David Raya','William Saliba','Gabriel Magalhaes','Ben White','Jurrien Timber','Declan Rice','Martin Odegaard','Mikel Merino','Bukayo Saka','Gabriel Martinelli','Viktor Gyokeres','Leandro Trossard','Ethan Nwaneri','Myles Lewis-Skelly','Kai Havertz','Cristhian Mosquera','Riccardo Calafiori','Christian Norgaard'];return null}
-function simulate(h,a,style,knockout){let homeScore=0,awayScore=0,events=[],stats=[{},{}],lineups=[squad(h),squad(a)];if(!lineups[0]||!lineups[1]){alert('A real squad is not loaded for one or both teams. Import both squads as JSON before simulating.');return null}const importedRatings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');const ratingFor=name=>Number(importedRatings[name]||playerRatings[name]||70);let strength=(lineups[0].slice(0,11).reduce((n,p)=>n+ratingFor(p),0)/11)-(lineups[1].slice(0,11).reduce((n,p)=>n+ratingFor(p),0)/11);
-let base=style==='low'?1.7:style==='chaos'?3.5:2.65;let hg=Math.max(.25,base/2+strength/32),ag=Math.max(.2,base/2-strength/32);
-function poisson(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
-let goals=[Math.min(7,poisson(hg)),Math.min(7,poisson(ag))];let totalShots=[rand(9,19),rand(8,18)];let on=[rand(2,Math.max(3,totalShots[0]-2)),rand(2,Math.max(3,totalShots[1]-2))];
-let possession=Math.max(28,Math.min(72,Math.round(50+strength*.42+rand(-8,8))));let mins=[];
-for(let side=0;side<2;side++)for(let i=0;i<goals[side];i++)mins.push({minute:rand(3,90),side,type:'goal'});
-for(let side=0;side<2;side++){let yell=rand(1,4);for(let i=0;i<yell;i++)mins.push({minute:rand(8,88),side,type:'yellow'});for(let i=0;i<2;i++)mins.push({minute:rand(12,87),side,type:'chance'});for(let i=0;i<3;i++)mins.push({minute:rand(1,89),side,type:'corner'});mins.push({minute:rand(55,82),side,type:'sub'});mins.push({minute:rand(65,89),side,type:'sub'});if(Math.random()<.2)mins.push({minute:rand(25,80),side,type:'injury'})}
-mins.push({minute:45,side:0,type:'half'});mins.push({minute:90,side:0,type:'full'});
-mins.sort((x,y)=>x.minute-y.minute);
-let usedSubs=[0,0],goalCount=[0,0],cards=[0,0],shots=[0,0],sot=[0,0];
-for(let e of mins){let s=e.side,op=1-s,team=s?h:a,opp=s?a:h,player=pick(lineups[s].slice(0,11));let ev={minute:e.minute,side:s};
-if(e.type==='goal'){goalCount[s]++;let scorer=pick(lineups[s].slice(0,11));ev.icon='⚽';ev.title=`GOAL! ${scorer}`;ev.detail=`${team.name} find the net${Math.random()<.65?' · Assist: '+pick(lineups[s].slice(0,11).filter(x=>x!==scorer)):''}`;shots[s]++;sot[s]++}
-if(e.type==='yellow'){cards[s]++;ev.icon='🟨';ev.title=`Yellow card · ${player}`;ev.detail=`Cautioned for a foul`}
-if(e.type==='chance'){shots[s]++;ev.icon='🎯';ev.title=`Chance for ${team.name}`;ev.detail=`${player} tests the defence; ${pick(['saved by the goalkeeper','shot goes narrowly wide','blocked by a defender'])}`}
-if(e.type==='corner'){ev.icon='🚩';ev.title=`Corner · ${team.name}`;ev.detail='The ball is whipped into the penalty area'}
-if(e.type==='sub'){let off=lineups[s][10+usedSubs[s]],onp=lineups[s][11+usedSubs[s]];usedSubs[s]++;ev.icon='🔄';ev.title=`Substitution · ${team.name}`;ev.detail=`${onp} replaces ${off}`}
-if(e.type==='injury'){ev.icon='🩹';ev.title=`Injury concern · ${player}`;ev.detail='Player receives treatment and is able to continue'}
-if(e.type==='half'){ev.icon='⏸️';ev.title='Half-time';ev.detail=`${goalCount[0]}-${goalCount[1]} at the break`}
-if(e.type==='full'){ev.icon='🏁';ev.title='Full-time';ev.detail='The referee blows the final whistle'}
-events.push(ev)}
-homeScore=goalCount[0];awayScore=goalCount[1];
-let poss=[possession,100-possession];
-let st=[{pos:poss[0],shots:Math.max(shots[0],totalShots[0]),sot:Math.max(sot[0],on[0]),xg:(.35+goalCount[0]*.72+Math.random()*.8).toFixed(2),passes:rand(350,650),accuracy:rand(76,94),tackles:rand(10,23),fouls:rand(7,16),corners:rand(2,9),offsides:rand(0,4),saves:rand(1,7),cards:cards[0]},{pos:poss[1],shots:Math.max(shots[1],totalShots[1]),sot:Math.max(sot[1],on[1]),xg:(.35+goalCount[1]*.72+Math.random()*.8).toFixed(2),passes:rand(300,610),accuracy:rand(74,93),tackles:rand(10,23),fouls:rand(7,16),corners:rand(2,9),offsides:rand(0,4),saves:rand(1,7),cards:cards[1]}];
-st.forEach(x=>x.sot=Math.min(x.sot,x.shots));
-return {goals:[homeScore,awayScore],events,stats:st,lineups,teams:[h,a],extra:false}}
+function simulate(h,a,style,knockout){
+ const lineups=[squad(h),squad(a)];
+ if(!lineups[0]||!lineups[1]){alert('A real squad is not loaded for one or both teams. Import both squads as JSON before simulating.');return null}
+ const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
+ const rating=name=>Number(ratings[name]||playerRatings[name]||70);
+ const strength=lineups[0].slice(0,11).reduce((n,p)=>n+rating(p),0)/11-lineups[1].slice(0,11).reduce((n,p)=>n+rating(p),0)/11;
+ const roster=[lineups[0].slice(),lineups[1].slice()], active=[lineups[0].slice(0,11),lineups[1].slice(0,11)];
+ const events=[],score=[0,0],penalties=[0,0],stats=[0,1].map(()=>({shots:0,sot:0,goals:0,xg:0,saves:0,corners:0,fouls:0,offsides:0,yellows:0,reds:0,tackles:0,passes:0,completed:0,subs:0}));
+ const sentOff=[false,false],bookings=[{},{}],usedSubs=[0,0],injured=[false,false];
+ const base=style==='low'?1.75:style==='chaos'?3.15:2.35;
+ const poisson=lambda=>{const limit=Math.exp(-lambda);let k=0,p=1;do{k++;p*=Math.random()}while(p>limit);return k-1};
+ const player=(side)=>pick(active[side]);
+ const add=(minute,side,icon,title,detail,type,extra={})=>events.push({minute,side,icon,title,detail,type,...extra});
+ function makeShot(side,minute,phase){
+   const opp=1-side,team=side===0?h:a,keeper=active[opp][0];
+   const attacker=pick(active[side].slice(1)),defence=pick(active[opp].slice(1));
+   stats[side].shots++;
+   const quality=Math.max(.015,Math.min(.72,(.055+Math.random()*.22+(rating(attacker)-75)*.002)*(phase==='counter'?1.12:1)));
+   stats[side].xg+=quality;
+   const onTarget=Math.random()<Math.min(.78,.28+quality*.9);
+   if(onTarget){
+     stats[side].sot++;
+     const goal=Math.random()<quality*1.55;
+     if(goal){
+       score[side]++;stats[side].goals++;
+       const assist=Math.random()<.72?pick(active[side].filter(p=>p!==attacker)):null;
+       add(minute,side,'⚽','GOAL! '+attacker,team.name+' score'+(assist?' · Assist: '+assist:''),'goal',{xg:quality});
+     }else{
+       stats[opp].saves++;
+       add(minute,side,'🧤','Shot saved · '+attacker,keeper+' makes the save','save',{xg:quality});
+     }
+   }else add(minute,side,'🎯','Chance · '+attacker,'The effort goes wide or is blocked','miss',{xg:quality});
+ }
+ function sub(side,minute,injury=false){
+   if(usedSubs[side]>=5||roster[side].length<=11)return false;
+   const candidates=active[side].slice(1);
+   const off=injury?pick(candidates):pick(candidates.slice(2));
+   const idx=active[side].indexOf(off),on=roster[side][11+usedSubs[side]];
+   if(!on)return false;
+   active[side][idx]=on;usedSubs[side]++;stats[side].subs++;
+   add(minute,side,'🔄','Substitution · '+(side===0?h:a).name,on+' replaces '+off,'sub',{injury});
+   return true;
+ }
+ function foulEvent(side,minute){
+   stats[side].fouls++;
+   const offender=player(side),name=side===0?h.name:a.name;
+   const secondYellow=bookings[side][offender]===1&&Math.random()<.045;
+   const directRed=!secondYellow&&Math.random()<.012;
+   if(secondYellow||directRed){
+     if(secondYellow)bookings[side][offender]=2;
+     sentOff[side]=true;stats[side].reds++;
+     if(secondYellow)stats[side].yellows++;
+     add(minute,side,'🟥',secondYellow?'Second yellow and red · '+offender:'Straight red card · '+offender,secondYellow?'A second booking means dismissal':'Dismissed for serious foul play','red');
+   }else if(Math.random()<.28){
+     bookings[side][offender]=(bookings[side][offender]||0)+1;stats[side].yellows++;
+     add(minute,side,'🟨','Yellow card · '+offender,'Cautioned for a foul','yellow');
+   }else add(minute,side,'⚑','Foul · '+offender,name+' concede a free kick','foul');
+ }
+ function phase(from,to,period){
+   const span=to-from+1;
+   for(let minute=from;minute<=to;minute++){
+     if(minute===45)add(45,-1,'⏸️','Half-time','The teams head in at '+score.join('-'),'break');
+     const possessionBias=Math.max(.2,Math.min(.8,.5+strength*.012));
+     const side=Math.random()<possessionBias?0:1;
+     const fatigue=period==='extra'?0.82:1;
+     const redPenalty=sentOff[side]?0.68:1;
+     const attackChance=Math.random()<Math.min(.22,base*.035*fatigue*redPenalty);
+     if(attackChance)makeShot(side,minute,Math.random()<.25?'counter':'open');
+     if(Math.random()<.035){stats[side].corners++;add(minute,side,'🚩','Corner · '+(side===0?h:a).name,'Corner kick awarded','corner')}
+     if(Math.random()<.055)foulEvent(side,minute);
+     if(Math.random()<.018){stats[side].offsides++;add(minute,side,'🚩','Offside · '+(side===0?h:a).name,'Attacking player caught offside','offside')}
+     if(Math.random()<.11){const p=player(side);stats[side].tackles++;add(minute,side,'🛡️','Tackle · '+p,'Challenge wins possession','tackle')}
+     if(Math.random()<.3){stats[side].passes+=rand(2,8);stats[side].completed+=rand(2,8)}
+     if(minute>48&&minute<89&&Math.random()<.012&&!injured[side]){
+       const hurt=player(side);injured[side]=true;
+       add(minute,side,'🩹','Injury · '+hurt,'Player cannot continue and is withdrawn','injury');
+       const idx=active[side].indexOf(hurt);
+       if(idx>0&&usedSubs[side]<5&&roster[side][11+usedSubs[side]]){
+         const replacement=roster[side][11+usedSubs[side]];
+         active[side][idx]=replacement;usedSubs[side]++;stats[side].subs++;
+         add(minute,side,'🔄','Injury substitution · '+(side===0?h:a).name,replacement+' replaces '+hurt,'sub',{injury:true});
+       }
+     }
+     if(minute===60||minute===72||minute===82){if(Math.random()<.58)sub(side,minute)}
+   }
+ }
+ phase(1,45,'regular');phase(46,90,'regular');
+ let periodLabel='90 MINUTES';
+ if(knockout&&score[0]===score[1]){
+   add(90,-1,'⏱️','Extra time','The tie is level after 90 minutes','break');
+   phase(91,105,'extra');phase(106,120,'extra');periodLabel='AFTER EXTRA TIME';
+ }
+ if(knockout&&score[0]===score[1]){
+   for(let i=0;i<5;i++)for(let side=0;side<2;side++){
+     const taker=pick(active[side].slice(1));
+     const success=Math.random()<Math.max(.55,Math.min(.88,.73+(rating(taker)-75)*.006));
+     if(success)penalties[side]++;
+     add(120+i*2+side,side,success?'⚽':'❌','Penalty '+(i+1)+' · '+taker,success?'Penalty scored':'Penalty missed','penalty');
+     if(penalties[0]!==penalties[1]&&i>=2&&Math.abs(penalties[0]-penalties[1])>4-i)break;
+   }
+   while(penalties[0]===penalties[1]){
+     for(let side=0;side<2;side++){
+       const taker=pick(active[side].slice(1)),success=Math.random()<.72;
+       if(success)penalties[side]++;
+       add(130+events.length%10,side,success?'⚽':'❌','Sudden-death penalty · '+taker,success?'Penalty scored':'Penalty missed','penalty');
+     }
+   }
+ }
+ for(let side=0;side<2;side++){
+   const s=stats[side];s.passes=Math.max(s.passes,rand(320,590));s.completed=Math.min(s.passes,Math.round(s.passes*(.76+Math.random()*.17)));
+ }
+ const possessionHome=Math.max(30,Math.min(70,Math.round(50+strength*.45+rand(-7,7))));
+ const matchStats=stats.map((s,i)=>({
+   pos:i===0?possessionHome:100-possessionHome,
+   shots:s.shots,sot:s.sot,xg:s.xg.toFixed(2),passes:s.passes,
+   accuracy:Math.round(s.completed/s.passes*100),tackles:s.tackles,
+   fouls:s.fouls,corners:s.corners,offsides:s.offsides,saves:s.saves,
+   cards:s.yellows,reds:s.reds,subs:s.subs
+ }));
+ add(90,-1,'🏁','Full-time',knockout&&periodLabel==='AFTER EXTRA TIME'?'The match is decided after extra time':'The referee ends the match','fulltime');
+ events.sort((a,b)=>a.minute-b.minute);
+ return {goals:score,events,stats:matchStats,lineups,teams:[h,a],extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
+}
 document.getElementById('simulate').onclick=()=>{let h=team(document.getElementById('homeSearch').value,'club'),a=team(document.getElementById('awaySearch').value,'club');if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});};
-function render(m){document.getElementById('homeName').textContent=m.teams[0].name;document.getElementById('awayName').textContent=m.teams[1].name;document.getElementById('score').textContent=m.goals.join(' - ');let [h,a]=m.teams,[x,y]=m.stats;
-document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 4 substitutions</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
+function render(m){document.getElementById('homeName').textContent=m.teams[0].name;document.getElementById('awayName').textContent=m.teams[1].name;document.getElementById('score').textContent=m.goals.join(' - ')+(m.penalties&&m.penalties.some(v=>v>0)?' ('+m.penalties.join(' - ')+')':'');document.getElementById('matchStatus').textContent=m.penalties&&m.penalties.some(v=>v>0)?'AFTER PENALTIES':m.periodLabel||'FULL TIME';let [h,a]=m.teams,[x,y]=m.stats;
+document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 ${x.subs+y.subs} substitutions</span><span class="pill">🟥 ${x.reds+y.reds} red cards</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
-let keys=[['Possession','pos','%'],['Shots','shots',''],['Shots on target','sot',''],['Expected goals','xg',''],['Passes','passes',''],['Pass accuracy','accuracy','%'],['Tackles','tackles',''],['Fouls','fouls',''],['Corners','corners',''],['Offsides','offsides',''],['Saves','saves',''],['Yellow cards','cards','']];
+let keys=[['Possession','pos','%'],['Shots','shots',''],['Shots on target','sot',''],['Expected goals','xg',''],['Passes','passes',''],['Pass accuracy','accuracy','%'],['Tackles','tackles',''],['Fouls','fouls',''],['Corners','corners',''],['Offsides','offsides',''],['Saves','saves',''],['Yellow cards','cards',''],['Red cards','reds',''],['Substitutions','subs','']];
 document.getElementById('stats').innerHTML='<h3>Detailed statistics</h3>'+keys.map(([n,k,u])=>statrow(n,x[k],y[k],u)).join('');
 document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3>${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)}</div>`).join('')}<p class="tiny muted">Substitutes</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id==='overview'?'block':'none')}
