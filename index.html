@@ -257,6 +257,7 @@ function loadNationalSquads(){
 async function loadOpenFootballSquad(t){
  const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  if(t.type==='national'){
+  if((t.season||'2026-27')!=='2026-27')return false;
   const data=await loadNationalSquads();
   const selected=data.teams&&data.teams[t.name];
   if(!Array.isArray(selected)||selected.length<11)return false;
