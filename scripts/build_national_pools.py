@@ -274,7 +274,8 @@ def wiki_squad(team):
 
 wiki_results=[]
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-    teams_to_scrape = [team for team in teams if len(by_team.get(key(team),{})) < 11]\n    futures=[executor.submit(wiki_squad,team) for team in teams_to_scrape]
+    teams_to_scrape = [team for team in teams if len(by_team.get(key(team),{})) < 11]
+    futures=[executor.submit(wiki_squad,team) for team in teams_to_scrape]
     for future in concurrent.futures.as_completed(futures):
         wiki_results.append(future.result())
 for team, squad in wiki_results:
