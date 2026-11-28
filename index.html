@@ -88,7 +88,7 @@ function simulate(h,a,style,knockout){
  const rating=name=>Number(ratings[name]||playerRatings[name]||70);
  const strength=lineups[0].slice(0,11).reduce((n,p)=>n+rating(p),0)/11-lineups[1].slice(0,11).reduce((n,p)=>n+rating(p),0)/11;
  const roster=[lineups[0].slice(),lineups[1].slice()], active=[lineups[0].slice(0,11),lineups[1].slice(0,11)];
- const events=[],score=[0,0],penalties=[0,0],stats=[0,1].map(()=>({shots:0,sot:0,goals:0,xg:0,saves:0,corners:0,fouls:0,offsides:0,yellows:0,reds:0,tackles:0,passes:0,completed:0,subs:0}));
+ const events=[],score=[0,0],penalties=[0,0],stats=[0,1].map(()=>({shots:0,sot:0,goals:0,xg:0,saves:0,corners:0,fouls:0,offsides:0,yellows:0,reds:0,tackles:0,passes:0,completed:0,subs:0,possessionMinutes:0}));
  const sentOff=[false,false],bookings=[{},{}],usedSubs=[0,0],injured=[false,false];
  const base=style==='low'?1.75:style==='chaos'?3.15:2.35;
  const poisson=lambda=>{const limit=Math.exp(-lambda);let k=0,p=1;do{k++;p*=Math.random()}while(p>limit);return k-1};
@@ -144,7 +144,7 @@ function simulate(h,a,style,knockout){
    for(let minute=from;minute<=to;minute++){
      if(minute===45)add(45,-1,'⏸️','Half-time','The teams head in at '+score.join('-'),'break');
      const possessionBias=Math.max(.2,Math.min(.8,.5+strength*.012));
-     const side=Math.random()<possessionBias?0:1;
+     const side=Math.random()<possessionBias?0:1;stats[side].possessionMinutes++;const attempts=rand(2,8);stats[side].passes+=attempts;stats[side].completed+=rand(Math.max(1,attempts-2),attempts);
      const fatigue=period==='extra'?0.82:1;
      const redPenalty=sentOff[side]?0.68:1;
      const attackChance=Math.random()<Math.min(.22,base*.035*fatigue*redPenalty);
@@ -153,7 +153,6 @@ function simulate(h,a,style,knockout){
      if(Math.random()<.055)foulEvent(side,minute);
      if(Math.random()<.018){stats[side].offsides++;add(minute,side,'🚩','Offside · '+(side===0?h:a).name,'Attacking player caught offside','offside')}
      if(Math.random()<.11){const p=player(side);stats[side].tackles++;add(minute,side,'🛡️','Tackle · '+p,'Challenge wins possession','tackle')}
-     if(Math.random()<.3){stats[side].passes+=rand(2,8);stats[side].completed+=rand(2,8)}
      if(minute>48&&minute<89&&Math.random()<.012&&!injured[side]){
        const hurt=player(side);injured[side]=true;
        add(minute,side,'🩹','Injury · '+hurt,'Player cannot continue and is withdrawn','injury');
@@ -191,10 +190,7 @@ function simulate(h,a,style,knockout){
      }
    }
  }
- for(let side=0;side<2;side++){
-   const s=stats[side];s.passes=Math.max(s.passes,rand(320,590));s.completed=Math.min(s.passes,Math.round(s.passes*(.76+Math.random()*.17)));
- }
- const possessionHome=Math.max(30,Math.min(70,Math.round(50+strength*.45+rand(-7,7))));
+ const matchMinutes=periodLabel==='AFTER EXTRA TIME'?120:90;const possessionHome=Math.round(stats[0].possessionMinutes/matchMinutes*100);
  const matchStats=stats.map((s,i)=>({
    pos:i===0?possessionHome:100-possessionHome,
    shots:s.shots,sot:s.sot,xg:s.xg.toFixed(2),passes:s.passes,
