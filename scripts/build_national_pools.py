@@ -97,6 +97,25 @@ for citizenship, name, position in citizenship_rows:
             "source": "recorded country of citizenship; eligibility not independently verified"}
     by_team.setdefault(key(citizenship), {}).setdefault(norm(name), item)
 
+
+# Add birthplace-only candidate records where there is no stronger nationality or
+# national-team record. These are explicitly labelled and must not be presented as
+# confirmed eligibility or official call-ups.
+birth_col = next((x for x in ["country_of_birth"] if x in pc), None)
+if birth_col:
+    birth_rows = con.execute(f'''
+     SELECT p."{birth_col}", p."{pname}", {pos_sql}
+     FROM players p
+     WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
+       AND p."{birth_col}" IS NOT NULL
+     ORDER BY p."{birth_col}", p."{pname}"
+    ''').fetchall()
+    for country, name, position in birth_rows:
+        if not country or not name: continue
+        item = {"name": str(name), "position": pos(position),
+                "source": "born in this country; national-team eligibility not verified"}
+        by_team.setdefault(key(country), {}).setdefault(norm(name), item)
+
 # Merge the existing club-nationality pools as a secondary source, without replacing
 # a player's explicit national-team association.
 old_path = pathlib.Path("data/national-player-pools-2026-27.json")
