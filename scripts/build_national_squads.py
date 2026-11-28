@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 INDEX = ROOT / "index.html"
 TARGET = ROOT / "data" / "national-squads-2026-11.json"
 BASE = "https://www.scoutbase.football"
-UA = "MatchdayFootballSimulator/1.0 (open data refresh; contact via GitHub repository)"
+UA = "Mozilla/5.0 (compatible; MatchdayFootballSimulator/1.0; +https://github.com/limenjiethan-hub/matchday-football-simulator)"
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": UA})
 
@@ -83,11 +83,11 @@ def main():
     def fetch_one(code, team_name):
         try:
             response = None
-            for attempt in range(4):
+            for attempt in range(2):
                 response = requests.get(f"{BASE}/nations/{code}/squad", headers={"User-Agent": UA}, timeout=(5, 15))
                 if response.status_code != 429:
                     break
-                time.sleep(1.5 * (attempt + 1))
+                time.sleep(2.0 * (attempt + 1))
             if response.status_code != 200:
                 return team_name, None, f"{team_name}: HTTP {response.status_code}"
             page = BeautifulSoup(response.text, "html.parser")
@@ -115,7 +115,7 @@ def main():
             return team_name, None, f"{team_name}: {type(exc).__name__}: {exc}"
 
     accepted, failures = 0, []
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(fetch_one, code, name) for code, name in pages.items()]
         for future in as_completed(futures):
             team_name, squad, failure = future.result()
