@@ -1,0 +1,51 @@
+name: Build Transfermarkt player performance ratings
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * 3"
+  push:
+    paths:
+      - ".github/workflows/build-transfermarkt-player-metrics.yml"
+      - "scripts/build_transfermarkt_player_metrics.py"
+concurrency:
+  group: matchday-transfermarkt-player-metrics
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/matchday-player-profiles.csv
+          key: matchday-transfermarkt-profiles-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            matchday-transfermarkt-profiles-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/matchday-player-performances.csv
+          key: matchday-transfermarkt-performances-v1-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            matchday-transfermarkt-performances-v1-${{ runner.os }}-
+      - name: Validate metrics builder
+        run: python -m py_compile scripts/build_transfermarkt_player_metrics.py
+      - name: Build sourced player ratings
+        run: python scripts/build_transfermarkt_player_metrics.py
+      - name: Commit generated metrics
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/transfermarkt-player-metrics-2026-27.json
+          if git diff --cached --quiet; then
+            echo "Transfermarkt player metrics unchanged"
+          else
+            git commit -m "Update Transfermarkt-derived player performance ratings"
+            git pull --rebase origin main
+            git push
+          fi
