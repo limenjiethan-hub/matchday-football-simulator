@@ -256,7 +256,10 @@ async function loadPlayerMetrics(){
   }
   if(!fbref&&!transfermarkt)throw new Error('No sourced player-performance data is currently available.');
   const pill=document.getElementById('performanceCount');
-  if(pill)pill.textContent=fbrefCount.toLocaleString()+' FBref ratings · '+transfermarktCount.toLocaleString()+' Transfermarkt fallback ratings · '+formCount.toLocaleString()+' with recent form';
+  const fbrefPlayers=fbref?.coverage?.reep_matched_players??fbrefCount;
+  const transfermarktPlayers=transfermarkt?.coverage?.players_rated??transfermarktCount;
+  const formPlayers=fbref?.coverage?.players_with_form??formCount;
+  if(pill)pill.textContent=fbrefPlayers.toLocaleString()+' FBref ratings · '+transfermarktPlayers.toLocaleString()+' Transfermarkt fallback ratings · '+formPlayers.toLocaleString()+' with recent form';
   return {fbref,transfermarkt,fbrefError,transfermarktError};
  })().catch(err=>{playerMetricsPromise=null;const pill=document.getElementById('performanceCount');if(pill)pill.textContent='Sourced player ratings unavailable';throw err});
  return playerMetricsPromise;
