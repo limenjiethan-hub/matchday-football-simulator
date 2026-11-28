@@ -298,7 +298,7 @@ function simulate(h,a,style,knockout){
  const rating=name=>playerRating(name);
  const starting=lines=>selectStartingXI(lines);
  lineups[0]=starting(lineups[0]);lineups[1]=starting(lineups[1]);
- const averageRating=lines=>{const values=lines.slice(0,11).map(rating).filter(v=>v!==null);return values.length?values.reduce((a,b)=>a+b,0)/values.length:null};
+ const averageRating=lines=>{const values=lines.slice(0,11).map(rating);return values.length===11&&values.every(v=>v!==null)?values.reduce((a,b)=>a+b,0)/11:null};
  const hRating=averageRating(lineups[0]),aRating=averageRating(lineups[1]);
  // Only source-supplied or explicitly imported player ratings influence team strength.
  // Missing ratings remain unknown; they are never replaced with fabricated defaults.
