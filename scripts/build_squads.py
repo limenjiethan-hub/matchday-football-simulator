@@ -104,43 +104,63 @@ def country_key(value):
     k = norm(value)
     return aliases.get(k, k)
 
-# Use the latest published season in this release for the global player pool.
-latest_season = sorted(by_season.keys())[-1]
-nationality_index = {}
-for clubs in by_season[latest_season].values():
-    for player in clubs:
-        # Re-read the original player metadata from the generated club records.
-        pass
-# Rebuild from raw rows to retain nationality and position exactly as sourced.
+# Generate nationality pools from the entire sourced player career table as well as
+# the latest season squads. The careers table covers players beyond the 31 nations
+# represented in the latest club-squad snapshots.
+career_files = sorted(root.glob("**/career/*.parquet")) + sorted(root.glob("**/careers/*.parquet"))
+career_rows = []
+if career_files:
+    career_paths = "[" + ",".join("'" + str(p).replace("'", "''") + "'" for p in career_files) + "]"
+    cols = [r[1] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet({career_paths}, union_by_name=true)").fetchall()]
+    nat_col = next((c for c in ["nationality","player_nationality","citizenship"] if c in cols), None)
+    name_col = next((c for c in ["player","player_name","name"] if c in cols), None)
+    pos_col = next((c for c in ["position","player_position"] if c in cols), None)
+    if nat_col and name_col:
+        pos_expr = f'"{pos_col}"' if pos_col else "NULL"
+        career_rows = con.execute(f'SELECT DISTINCT "{name_col}", {pos_expr}, "{nat_col}" FROM read_parquet({career_paths}, union_by_name=true) WHERE "{name_col}" IS NOT NULL AND "{nat_col}" IS NOT NULL').fetchall()
+
+# Keep exact national directory names and normalize well-known country aliases.
+index_text = pathlib.Path("index.html").read_text(encoding="utf-8")
+match = re.search(r"const national = \`([^\`]*)\`", index_text)
+if not match:
+    raise SystemExit("Could not read national-team directory for player-pool generation")
+national_names = [x.strip() for x in match.group(1).split(",") if x.strip()]
+aliases = {
+    "ivorycoast":"cotedivoire","capeverde":"caboverde","chinesetaipei":"taiwan",
+    "drc":"democraticrepublicofthecongo","drcongo":"democraticrepublicofthecongo",
+    "congo":"republicofthecongo","unitedstatesofamerica":"unitedstates",
+    "turkey":"turkiye","czechrepublic":"czechia","republicofireland":"ireland",
+    "macao":"macau","southkorea":"korearepublic","northkorea":"koreademocraticpeoplesrepublic"
+}
+def country_key(value):
+    k = norm(value)
+    return aliases.get(k,k)
+
 seen_by_country = {}
 for season, club, player, shirt, pos, nat in rows:
-    if str(season) != latest_season or not player or not nat or not pos:
+    if str(season) != sorted(by_season.keys())[-1] or not player or not nat:
         continue
-    entry = {"name": str(player), "position": str(pos)}
-    if shirt is not None:
-        entry["number"] = shirt
-    k = country_key(nat)
-    seen_by_country.setdefault(k, {})[norm(player)] = entry
+    entry = {"name":str(player),"position":str(pos or "MF")}
+    if shirt is not None: entry["number"] = shirt
+    seen_by_country.setdefault(country_key(nat),{})[norm(player)] = entry
+for player, pos, nat in career_rows:
+    if not player or not nat: continue
+    entry = {"name":str(player),"position":str(pos or "MF")}
+    seen_by_country.setdefault(country_key(nat),{}).setdefault(norm(player),entry)
 
 national_pools = {}
 for country in national_names:
-    k = country_key(country)
-    pool = list(seen_by_country.get(k, {}).values())
-    # Keep source order deterministic and cap very broad pools to a useful roster.
-    pool.sort(key=lambda p: ({"GK":0,"DF":1,"MF":2,"FW":3}.get(str(p["position"]).upper(),4), p["name"]))
-    if len(pool) >= 11:
-        national_pools[country] = pool[:60]
-
+    pool = list(seen_by_country.get(country_key(country),{}).values())
+    pool.sort(key=lambda p: ({"GK":0,"DF":1,"MF":2,"FW":3}.get(str(p["position"]).upper(),4),p["name"]))
+    if len(pool) >= 11: national_pools[country] = pool[:60]
 pool_payload = {
-    "season": latest_season,
-    "source": "OpenFootballBase club-season squad records grouped by the recorded player nationality",
-    "data_type": "nationality-based player pools; not official national-team call-up lists",
-    "teams": national_pools
+    "season":"2026/27",
+    "source":"OpenFootballBase published club squads and player career records",
+    "data_type":"nationality-based player pools; not official call-up lists",
+    "teams":national_pools
 }
-(out / "national-player-pools-2026-27.json").write_text(
-    json.dumps(pool_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
-)
-print(f"Built nationality-based player pools for {len(national_pools)} of {len(national_names)} national teams.")
+(out / "national-player-pools-2026-27.json").write_text(json.dumps(pool_payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+print(f"Built nationality pools for {len(national_pools)} of {len(national_names)} national teams; career rows scanned: {len(career_rows)}.")
 
 (out / "squads-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"Built {len(by_season)} seasons, {total_clubs} club-season squads and {total_players} squad entries.")
