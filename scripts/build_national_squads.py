@@ -7,6 +7,7 @@ are accepted. The script never derives a national team from club nationality.
 import json, pathlib, re, time, unicodedata
 from urllib.parse import urljoin, urlparse
 import requests
+import country_converter as coco
 from bs4 import BeautifulSoup
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -48,29 +49,33 @@ def main():
     existing = json.loads(TARGET.read_text(encoding="utf-8")) if TARGET.exists() else {"teams": {}, "sources": {}}
     teams = dict(existing.get("teams", {}))
     sources = dict(existing.get("sources", {}))
-    home = SESSION.get(BASE + "/", timeout=30)
-    home.raise_for_status()
-    soup = BeautifulSoup(home.text, "html.parser")
+    # ScoutBase uses FIFA three-letter country codes in /nations/{code}.
+    # Resolve every app directory entry directly instead of relying on homepage links.
+    overrides = {
+        "England":"eng", "Scotland":"sco", "Wales":"wal", "Northern Ireland":"nir",
+        "Kosovo":"kvx", "Malaysia":"mas", "Singapore":"sgp", "China PR":"chn",
+        "Ivory Coast":"civ", "South Korea":"kor", "North Korea":"prk",
+        "Cape Verde":"cpv", "Curaçao":"cuw", "Chinese Taipei":"tpe",
+        "DR Congo":"cod", "Congo":"cgo", "Republic of Ireland":"irl",
+        "United States":"usa", "Macao":"mac", "Tahiti":"tah",
+        "New Caledonia":"ncl", "Faroe Islands":"fro", "Hong Kong":"hkg",
+        "Puerto Rico":"pur", "Guam":"gum", "Bonaire":"bon",
+        "Montserrat":"msr", "Anguilla":"aia", "Aruba":"aru",
+        "Bermuda":"ber", "Cayman Islands":"cay", "Gibraltar":"gib",
+        "Turks and Caicos Islands":"tca", "US Virgin Islands":"vir",
+        "British Virgin Islands":"vgb", "St Kitts and Nevis":"skn",
+        "St Lucia":"lca", "St Vincent and the Grenadines":"vin",
+        "Cook Islands":"cok", "American Samoa":"asa"
+    }
     pages = {}
-    for anchor in soup.select('a[href*="/nations/"]'):
-        href = urljoin(BASE, anchor.get("href", ""))
-        match = re.search(r"/nations/([a-z0-9]{3})/?$", urlparse(href).path)
-        if not match:
-            continue
-        label = anchor.get_text(" ", strip=True)
-        if not label:
-            continue
-        canonical = names.get(key(label))
-        aliases = {"usa":"United States", "unitedstatesofamerica":"United States",
-                   "southkorea":"South Korea", "korearepublic":"South Korea",
-                   "northkorea":"North Korea", "koreademocraticpeoplesrepublic":"North Korea",
-                   "czechrepublic":"Czechia", "turkiye":"Turkey", "curacao":"Curaçao",
-                   "republicofireland":"Republic of Ireland", "ireland":"Republic of Ireland",
-                   "chinese taipei":"Chinese Taipei", "cape verde":"Cape Verde",
-                   "drcongo":"DR Congo", "democraticrepublicofthecongo":"DR Congo"}
-        canonical = canonical or names.get(key(aliases.get(key(label), "")))
-        if canonical:
-            pages[match.group(1)] = canonical
+    for canonical in names.values():
+        code = overrides.get(canonical)
+        if not code:
+            converted = coco.convert(names=canonical, to="FIFA", not_found=None)
+            if converted and str(converted).lower() not in {"none", "not found", "nan"}:
+                code = str(converted).lower()
+        if code:
+            pages[code] = canonical
 
     accepted = 0
     failures = []
