@@ -5,6 +5,7 @@ Players are only assigned where the source records a current national-team assoc
 This is not an official matchday call-up list. No names or positions are fabricated.
 """
 import json, pathlib, re, subprocess, unicodedata
+from urllib.parse import unquote
 import duckdb
 
 DB = pathlib.Path("/tmp/transfermarkt-datasets.duckdb")
