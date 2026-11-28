@@ -89,12 +89,21 @@ function playerProfile(name){
  return {...attributes,overall:Math.round(relevant)};
 }
 function clamp(n){return Math.max(1,Math.min(99,Math.round(n)))}
+function positionGroup(raw){
+ const p=String(raw||'').toUpperCase();
+ if(/GK|GOALKEEP/.test(p))return 'GK';
+ if(/DF|DEFEND|CB|CENTRE.?BACK|CENTER.?BACK|FULL.?BACK|LEFT.?BACK|RIGHT.?BACK|WB|WING.?BACK/.test(p))return 'DF';
+ if(/FW|FORWARD|STRIK|ST|WINGER|ATTACK/.test(p))return 'FW';
+ return 'MF';
+}
 function selectStartingXI(players){
  const posMap=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
+ const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
  const groups={GK:[],DF:[],MF:[],FW:[]};
- for(const p of players){const raw=String(posMap[p]||'').toUpperCase();const g=raw.includes('GK')?'GK':/DF|CB|LB|RB|WB/.test(raw)?'DF':/FW|ST|LW|RW/.test(raw)?'FW':'MF';groups[g].push(p)}
- const take=(g,n)=>groups[g].slice(0,n);
- const xi=[...take('GK',1),...take('DF',4),...take('MF',3),...take('FW',3)];
+ for(const p of players)groups[positionGroup(posMap[p])].push(p);
+ const strength=p=>Number(saved[p]||playerRatings[p]||playerProfile(p).overall);
+ for(const g of Object.keys(groups))groups[g].sort((a,b)=>strength(b)-strength(a));
+ const xi=[...groups.GK.slice(0,1),...groups.DF.slice(0,4),...groups.MF.slice(0,3),...groups.FW.slice(0,3)];
  const used=new Set(xi);for(const p of players){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
  return [...xi,...players.filter(p=>!used.has(p))];
 }
@@ -120,7 +129,7 @@ async function loadOpenFootballSquad(t){
   const code=codes[t.name];if(!code)return false;
   const pool=new Map();
   for(const roster of Object.values(index))for(const p of roster){if(p&&p.name&&p.nationality===code&&!pool.has(p.name))pool.set(p.name,p)}
-  selected=[...pool.values()].slice(0,23);
+  selected=[...pool.values()];
  }else{
   const needle=clubKey(t.name),names=Object.keys(index);
   const exact=names.find(n=>clubKey(n)===needle);
@@ -130,12 +139,22 @@ async function loadOpenFootballSquad(t){
   selected=index[candidates[0]]||[];
  }
  const unique=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
- if(unique.length<11)return false;
- local[t.name]=selected.slice(0,23);
- localStorage.setItem('matchdaySquads',JSON.stringify(local));
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}'),positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Number(p.rating);if(p.position)positions[p.name]=p.position}});
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
+ if(t.type==='national'){
+  const pools={GK:[],DF:[],MF:[],FW:[]};
+  for(const p of selected)pools[positionGroup(p&&p.position)].push(p);
+  const score=p=>Number(ratings[p.name]||playerRatings[p.name]||playerProfile(p.name).overall);
+  for(const g of Object.keys(pools))pools[g].sort((a,b)=>score(b)-score(a));
+  selected=[...pools.GK.slice(0,3),...pools.DF.slice(0,8),...pools.MF.slice(0,8),...pools.FW.slice(0,4)];
+  const used=new Set(selected.map(p=>p.name));
+  for(const p of [...pools.GK,...pools.DF,...pools.MF,...pools.FW])if(selected.length<23&&!used.has(p.name)){selected.push(p);used.add(p.name)}
+ }
+ const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
+ if(uniqueNames.length<11)return false;
+ local[t.name]=selected.slice(0,23);
+ localStorage.setItem('matchdaySquads',JSON.stringify(local));
  t._squadSource='OpenFootballBase '+squadIndexSeason;
  return true;
 }
@@ -189,12 +208,13 @@ function simulate(h,a,style,knockout){
  }
  function foulEvent(side,minute){
    stats[side].fouls++;
-   const offender=player(side),name=side===0?h.name:a.name;
+   const offender=pick(active[side].slice(1)),name=side===0?h.name:a.name;
    const secondYellow=bookings[side][offender]===1&&Math.random()<.045;
    const directRed=!secondYellow&&Math.random()<.012;
    if(secondYellow||directRed){
      if(secondYellow)bookings[side][offender]=2;
      sentOff[side]=true;stats[side].reds++;
+     const dismissedAt=active[side].indexOf(offender);if(dismissedAt>=0)active[side].splice(dismissedAt,1);
      if(secondYellow)stats[side].yellows++;
      add(minute,side,'🟥',secondYellow?'Second yellow and red · '+offender:'Straight red card · '+offender,secondYellow?'A second booking means dismissal':'Dismissed for serious foul play','red');
    }else if(Math.random()<.28){
@@ -217,7 +237,7 @@ function simulate(h,a,style,knockout){
      if(Math.random()<.018){stats[side].offsides++;add(minute,side,'🚩','Offside · '+(side===0?h:a).name,'Attacking player caught offside','offside')}
      if(Math.random()<.11){const p=player(side);stats[side].tackles++;add(minute,side,'🛡️','Tackle · '+p,'Challenge wins possession','tackle')}
      if(minute>48&&minute<89&&Math.random()<.012&&!injured[side]){
-       const hurt=player(side);injured[side]=true;
+       const hurt=pick(active[side].slice(1));injured[side]=true;
        add(minute,side,'🩹','Injury · '+hurt,'Player cannot continue and is withdrawn','injury');
        const idx=active[side].indexOf(hurt);
        if(idx>0&&usedSubs[side]<5&&roster[side][11+usedSubs[side]]){
@@ -272,7 +292,7 @@ document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
 let keys=[['Possession','pos','%'],['Shots','shots',''],['Shots on target','sot',''],['Expected goals','xg',''],['Passes','passes',''],['Pass accuracy','accuracy','%'],['Tackles','tackles',''],['Fouls','fouls',''],['Corners','corners',''],['Offsides','offsides',''],['Saves','saves',''],['Yellow cards','cards',''],['Red cards','reds',''],['Substitutions','subs','']];
 document.getElementById('stats').innerHTML='<h3>Detailed statistics</h3>'+keys.map(([n,k,u])=>statrow(n,x[k],y[k],u)).join('');
-document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3>${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)}</div>`).join('')}<p class="tiny muted">Substitutes</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
+document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3>${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} OVR)</span></div>`).join('')}<p class="tiny muted">Substitutes · player ratings are estimates unless supplied by an imported squad</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)}</div>`).join('')}</div>`).join('')+'</div>';
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id==='overview'?'block':'none')}
 function statrow(name,l,r,unit=''){let total=Number(l)+Number(r)||1;return `<div class="stat"><b>${l}${unit}</b><div><div style="text-align:center;font-size:11px;color:#727b8b;margin-bottom:5px">${name}</div><div class="bar"><span style="width:${l/total*100}%"></span><span style="width:${r/total*100}%"></span></div></div><b>${r}${unit}</b></div>`}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id===b.dataset.tab?'block':'none')});
