@@ -1,13 +1,10 @@
 {
   "coverage": {
     "directory_teams": 223,
-    "teams_with_players": 221,
-    "teams_with_starting_xi": 221,
-    "player_records": 12829
+    "teams_with_players": 223,
+    "teams_with_starting_xi": 223,
+    "player_records": 12870
   },
-  "missing_teams": [
-    "Federated States of Micronesia",
-    "Nauru"
-  ],
+  "missing_teams": [],
   "under_11": {}
 }
