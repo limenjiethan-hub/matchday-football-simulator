@@ -1,16 +1,10 @@
 {
   "coverage": {
     "directory_teams": 229,
-    "teams_with_players": 224,
-    "teams_with_starting_xi": 224,
-    "player_records": 43719
+    "teams_with_players": 229,
+    "teams_with_starting_xi": 229,
+    "player_records": 43819
   },
-  "missing_teams": [
-    "Micronesia",
-    "Palau",
-    "Western Sahara",
-    "Padania",
-    "Sápmi"
-  ],
+  "missing_teams": [],
   "under_11": {}
 }
