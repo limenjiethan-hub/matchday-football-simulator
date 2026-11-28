@@ -42,7 +42,7 @@ REEP_FILES = {
 
 LEAGUE_PATTERNS = [
     "Big 5 European Leagues Combined",
-    "Championship", "League One", "League Two", "National League",
+    "Premier League", "Championship", "League One", "League Two", "National League",
     "Segunda División", "2. Bundesliga", "Serie B", "Ligue 2",
     "Eredivisie", "Primeira Liga", "Premiership",
     "Major League Soccer", "Brasileirão", "Primera División",
