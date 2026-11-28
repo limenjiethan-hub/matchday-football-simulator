@@ -344,7 +344,7 @@ async function loadTransfermarktClubSquads(){
 async function loadOpenFootballSquad(t){
  const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  const sources=JSON.parse(localStorage.getItem('matchdaySquadSources')||'{}');
- const applyCachedSource=(key,fallback)=>{t._squadSource=sources[key]||fallback;if(t._squadSource.includes('Transfermarkt'))t._squadNote='Transfermarkt fallback uses current-club profile associations, not an official matchday squad. Source snapshot dates vary by player.';if(t._squadSource.includes('National player pool'))t._poolNote='This is a sourced player pool, not a confirmed current squad. Some records may be historical or eligibility-only.';return true;};
+ const applyCachedSource=(key,fallback)=>{t._squadSource=sources[key]||fallback;if(t._squadSource.includes('Transfermarkt'))t._squadNote='Transfermarkt fallback uses current-club profile associations, not an official matchday squad. Source snapshot dates vary by player.';if(t._squadSource.includes('National player pool'))t._poolNote='This is a sourced senior-player pool, not an official current call-up. It may include historical appearances and club-nationality records.';return true;};
  if(t.type==='national'){
   const season=t.season||'2026-27';
   if(season!=='2026-27'){t._squadNote='National player pools are available for 2026/27 only. Select the 2026/27 season.';return false;}
@@ -362,7 +362,7 @@ async function loadOpenFootballSquad(t){
    selected=selectNationalPoolSquad(pool.players);
    if(selected.length<11)return false;
    source='National player pool · '+pool.season+' · appearance/eligibility records, not an official call-up';
-   t._poolNote='This is a sourced player pool, not a confirmed current squad. Some records may be historical or eligibility-only.';
+   t._poolNote='This is a sourced senior-player pool, not an official current call-up. It may include historical appearances and club-nationality records.';
   }
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
   selected.forEach(p=>{if(p&&p.name&&p.position)positions[p.name]=p.position});
