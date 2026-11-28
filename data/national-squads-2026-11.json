@@ -212,15 +212,23 @@
         "position": "GK"
       },
       {
+        "name": "Sikh Izhan Nazrel Sikh Azman",
+        "position": "GK"
+      },
+      {
         "name": "Haziq Aiman Esa",
         "position": "GK"
       },
       {
-        "name": "Suhaimi Husin",
-        "position": "GK"
+        "name": "Quentin Cheng",
+        "position": "DF"
       },
       {
-        "name": "Quentin Cheng",
+        "name": "Ahmad Zikri Khalili",
+        "position": "DF"
+      },
+      {
+        "name": "Harith Haiqal Adam Afkar",
         "position": "DF"
       },
       {
@@ -244,16 +252,12 @@
         "position": "DF"
       },
       {
-        "name": "Safwan Mazlan",
-        "position": "DF"
+        "name": "Nooa Laine",
+        "position": "MF"
       },
       {
-        "name": "Dominic Tan",
-        "position": "DF"
-      },
-      {
-        "name": "Ariff Farhan Md Isa",
-        "position": "DF"
+        "name": "Syahir Bashah",
+        "position": "MF"
       },
       {
         "name": "Ryan Lambert",
@@ -272,15 +276,15 @@
         "position": "MF"
       },
       {
-        "name": "Syafiq Ahmad",
-        "position": "MF"
-      },
-      {
         "name": "Romel Morales",
         "position": "FW"
       },
       {
         "name": "G. Pavithran",
+        "position": "FW"
+      },
+      {
+        "name": "A. Selvan",
         "position": "FW"
       },
       {
@@ -303,6 +307,6 @@
   },
   "sources": {
     "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting.",
-    "Malaysia": "Football Association of Malaysia's 3 November 2026 squad announcement for China and Yemen, updated with five replacements after six Selangor FC withdrawals on 9 November 2026; The Star and Bernama reporting."
+    "Malaysia": "FAM 3 November 2026 squad announcement, corrected for six Selangor injury withdrawals and five replacements reported 10 November 2026 by The Star. This is the 23-player updated match squad."
   }
 }
