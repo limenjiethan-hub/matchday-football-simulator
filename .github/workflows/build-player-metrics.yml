@@ -31,7 +31,7 @@ jobs:
             matchday-player-data-\${{ runner.os }}-
       - name: Install data tools
         run: |
-          pip install "soccerdata==1.8.8" pandas
+          pip install "soccerdata==1.8.8" pandas beautifulsoup4
           pip uninstall -y tls-client || true
           pip install "python-tls-client==1.0.4"
           python -c "import tls_client; print('TLS client:', tls_client.__file__)"
