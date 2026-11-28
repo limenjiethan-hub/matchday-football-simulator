@@ -216,6 +216,7 @@ def discover_fbref_leagues():
         response = session.get("https://fbref.com/en/comps/", timeout_seconds=40)
         if response.status_code != 200:
             raise RuntimeError(f"FBref competitions index returned HTTP {response.status_code}")
+        (CACHE / "leagues.html").write_bytes(response.content)
         soup = BeautifulSoup(response.text, "lxml")
         competition_tables = list(soup.select('table[id^="comps"]'))
         for comment in soup.find_all(string=lambda value: isinstance(value, Comment)):
