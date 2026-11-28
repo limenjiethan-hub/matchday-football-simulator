@@ -140,17 +140,24 @@ extra_name = profile_col(["player_name", "Player Name", "name"])
 extra_pos = profile_col(["position", "main_position", "player_main_position"])
 extra_citizenship = profile_col(["citizenship", "country_of_citizenship", "citizenship_country"])
 extra_birth = profile_col(["country_of_birth", "place_of_birth_country"])
+extra_club = profile_col(["current_club_name", "current_club", "club_name", "club"])
 if not extra_name or not extra_citizenship:
     raise SystemExit(f"Supplemental player profile columns not found: {profile_cols}")
 extra_pos_sql = f'"{extra_pos}"' if extra_pos else "NULL"
 extra_birth_sql = f'"{extra_birth}"' if extra_birth else "NULL"
+extra_club_sql = f'"{extra_club}"' if extra_club else "NULL"
 extra_rows = con.execute(f'''
- SELECT "{extra_name}", {extra_pos_sql}, "{extra_citizenship}", {extra_birth_sql}
+ SELECT "{extra_name}", {extra_pos_sql}, "{extra_citizenship}", {extra_birth_sql}, {extra_club_sql}
  FROM read_csv_auto('{csv_path}', sample_size=-1)
  WHERE "{extra_name}" IS NOT NULL AND "{extra_citizenship}" IS NOT NULL
 ''').fetchall()
-for name, position, citizenship, birthplace in extra_rows:
+women_profile_names = set()
+for name, position, citizenship, birthplace, current_club in extra_rows:
     if not name: continue
+    if current_club and WOMEN_MARKERS.search(str(current_club)):
+        women_profile_names.add(norm(name))
+    if norm(name) in women_profile_names:
+        continue
     item = {"name": str(name), "position": pos(position),
             "source": "supplemental profile citizenship; eligibility not independently verified"}
     for country in re.split(r"[,;/|]", str(citizenship)):
@@ -352,8 +359,15 @@ for country, players in appearance_pools.items():
     for player_key, player in players.items():
         bucket.setdefault(player_key, player)
 
+# Remove known women's-team player profiles from every men's national pool
+# source, including citizenship-only and current-affiliation matches.
+for bucket in by_team.values():
+    for player_key in list(bucket):
+        if player_key in women_profile_names:
+            del bucket[player_key]
+
 # Apply Wikipedia squad-table positions and shirt numbers only to known men's
-# senior-team identities; keep their recorded appearance dates and caps.
+# senior-team identities with recorded caps/appearances.
 wiki_unmatched = 0
 wiki_matched = 0
 for team, squad in wiki_results:
@@ -364,6 +378,10 @@ for team, squad in wiki_results:
         player_key = norm(player["name"])
         existing = bucket.get(player_key)
         if not existing:
+            wiki_unmatched += 1
+            continue
+        has_senior_record = bool(existing.get("lastInternationalAppearance")) or int(existing.get("internationalCaps") or 0) > 0
+        if not has_senior_record:
             wiki_unmatched += 1
             continue
         updated = dict(existing)
