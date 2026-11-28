@@ -111,7 +111,7 @@ async function loadOpenFootballSquad(t){
  if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
  const {conn,season}=await openFootballBase();
  const needle=t.name.toLowerCase().replace(/'/g,"''");
- const rows=await conn.query("SELECT club, player, shirt_number, position FROM matchday_squads WHERE lower(club) LIKE '%"+needle+"%' ORDER BY shirt_number NULLS LAST, player LIMIT 30");
+ const rows=await conn.query("SELECT club, player, shirt_number, position FROM matchday_squads WHERE club=(SELECT club FROM matchday_squads WHERE lower(club) LIKE '%"+needle+"%' GROUP BY club ORDER BY CASE WHEN lower(club)='"+needle+"' THEN 0 ELSE 1 END, length(club), count(*) DESC LIMIT 1) ORDER BY shirt_number NULLS LAST, player LIMIT 30");
  const found=rows.toArray().map(r=>r.toJSON());
  if(!found.length) return false;
  const exact=found.filter(r=>String(r.club||'').toLowerCase()===needle);
