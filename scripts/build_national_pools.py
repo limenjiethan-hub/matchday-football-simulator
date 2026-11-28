@@ -116,6 +116,48 @@ if birth_col:
                 "source": "born in this country; national-team eligibility not verified"}
         by_team.setdefault(key(country), {}).setdefault(norm(name), item)
 
+# Supplement the smaller curated database with a second 92k-profile Transfermarkt
+# export. Citizenship and birthplace are kept distinct from verified call-ups.
+import urllib.request
+profile_csv = pathlib.Path("/tmp/player_profiles.csv")
+urllib.request.urlretrieve(
+    "https://raw.githubusercontent.com/salimt/football-datasets/main/datalake/transfermarkt/player_profiles/player_profiles.csv",
+    profile_csv
+)
+csv_path = profile_csv.as_posix()
+profile_cols = [r[0] for r in con.execute(
+    f"DESCRIBE SELECT * FROM read_csv_auto('{csv_path}', sample_size=-1)"
+).fetchall()]
+def profile_col(options):
+    return next((x for x in options if x in profile_cols), None)
+extra_name = profile_col(["player_name", "Player Name", "name"])
+extra_pos = profile_col(["Position", "position", "player_main_position"])
+extra_citizenship = profile_col(["Citizenship Country", "country_of_citizenship", "citizenship_country"])
+extra_birth = profile_col(["Place of birth Country", "country_of_birth", "place_of_birth_country"])
+if not extra_name or not extra_citizenship:
+    raise SystemExit(f"Supplemental player profile columns not found: {profile_cols}")
+extra_pos_sql = f'"{extra_pos}"' if extra_pos else "NULL"
+extra_birth_sql = f'"{extra_birth}"' if extra_birth else "NULL"
+extra_rows = con.execute(f'''
+ SELECT "{extra_name}", {extra_pos_sql}, "{extra_citizenship}", {extra_birth_sql}
+ FROM read_csv_auto('{csv_path}', sample_size=-1)
+ WHERE "{extra_name}" IS NOT NULL AND "{extra_citizenship}" IS NOT NULL
+''').fetchall()
+for name, position, citizenship, birthplace in extra_rows:
+    if not name: continue
+    item = {"name": str(name), "position": pos(position),
+            "source": "supplemental profile citizenship; eligibility not independently verified"}
+    for country in re.split(r"[,;/|]", str(citizenship)):
+        country = country.strip()
+        if country:
+            by_team.setdefault(key(country), {}).setdefault(norm(name), item)
+    if birthplace:
+        b = str(birthplace).strip()
+        if b:
+            birth_item = {"name": str(name), "position": pos(position),
+                          "source": "supplemental birthplace; eligibility not verified"}
+            by_team.setdefault(key(b), {}).setdefault(norm(name), birth_item)
+
 # Merge the existing club-nationality pools as a secondary source, without replacing
 # a player's explicit national-team association.
 old_path = pathlib.Path("data/national-player-pools-2026-27.json")
