@@ -100,7 +100,7 @@ def main():
         try:
             response = None
             for attempt in range(1):
-                response = requests.get(f"{BASE}/nations/{code}/squad", headers={"User-Agent": UA}, timeout=(5, 15))
+                response = requests.get(f"{BASE}/nations/{code}/squad", headers={"User-Agent": UA}, timeout=(3, 6))
                 if response.status_code != 429:
                     break
                 time.sleep(2.0 * (attempt + 1))
@@ -131,7 +131,7 @@ def main():
             return team_name, None, f"{team_name}: {type(exc).__name__}: {exc}"
 
     accepted, failures = 0, []
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         futures = [pool.submit(fetch_one, code, name) for code, name in pages.items()]
         for future in as_completed(futures):
             team_name, squad, failure = future.result()
