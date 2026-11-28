@@ -1,4 +1,4 @@
-const CACHE='matchday-v17';
+const CACHE='matchday-v18';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./clubs-directory.json','./data/squads-2026-27.json','./data/squads-manifest.json','./data/national-squads-2026-11.json','./data/national-player-pools-coverage.json'];
 
 self.addEventListener('install',event=>{
@@ -39,6 +39,6 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cached=await caches.match(event.request);
     if(cached)return cached;
-    try{const response=await fetch(event.request);if(response.ok&&(url.pathname.includes('/data/squads-')||url.pathname.includes('/data/national-pools/'))&&url.pathname.endsWith('.json')){const cache=await caches.open(CACHE);cache.put(event.request,response.clone())}return response}catch(error){return Response.error()}
+    try{const response=await fetch(event.request);if(response.ok&&(url.pathname.includes('/data/squads-')||url.pathname.includes('/data/national-pools/')||url.pathname.includes('/data/player-metrics-'))&&url.pathname.endsWith('.json')){const cache=await caches.open(CACHE);cache.put(event.request,response.clone())}return response}catch(error){return Response.error()}
   })());
 });
