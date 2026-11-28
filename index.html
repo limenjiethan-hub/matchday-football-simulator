@@ -229,39 +229,39 @@ function loadSquadIndex(){
  return squadIndexPromise;
 }
 function clubKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\b(fc|afc|cf|sc|ac|f\\.?c\\.?|football club)\\b/g,'').replace(/[^a-z0-9]/g,'')}
+let nationalSquadPromise=null;
+function loadNationalSquads(){
+ if(!nationalSquadPromise)nationalSquadPromise=fetch('./data/national-squads-2026-11.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Verified national squad data unavailable ('+r.status+').');return r.json()}).catch(err=>{nationalSquadPromise=null;throw err});
+ return nationalSquadPromise;
+}
 async function loadOpenFootballSquad(t){
  const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
+ if(t.type==='national'){
+  const data=await loadNationalSquads();
+  const selected=data.teams&&data.teams[t.name];
+  if(!Array.isArray(selected)||selected.length<11)return false;
+  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
+  const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
+  selected.forEach(p=>{if(p&&p.name&&p.position)positions[p.name]=p.position});
+  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
+  localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
+  local[t.name]=selected;
+  localStorage.setItem('matchdaySquads',JSON.stringify(local));
+  t._squadSource='Verified senior call-up · '+data.season;
+  return true;
+ }
  if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
  const index=await loadSquadIndex();
- let selected=[];
- if(t.type==='national'){
-  const codes={'England':'ENG','Scotland':'SCO','Wales':'WAL','Northern Ireland':'NIR','Republic of Ireland':'IRL','France':'FRA','Germany':'GER','Spain':'ESP','Italy':'ITA','Portugal':'POR','Netherlands':'NED','Belgium':'BEL','Brazil':'BRA','Argentina':'ARG','Uruguay':'URU','Croatia':'CRO','Denmark':'DEN','Sweden':'SWE','Norway':'NOR','Switzerland':'SUI','Austria':'AUT','Poland':'POL','Japan':'JPN','South Korea':'KOR','China PR':'CHN','Australia':'AUS','United States':'USA','Mexico':'MEX','Canada':'CAN','Nigeria':'NGA','Ghana':'GHA','Senegal':'SEN','Morocco':'MAR','Egypt':'EGY','Ivory Coast':'CIV','Cameroon':'CMR','South Africa':'RSA','Saudi Arabia':'KSA','Turkey':'TUR','Türkiye':'TUR','Ukraine':'UKR','Serbia':'SRB','Czechia':'CZE','Romania':'ROU','Greece':'GRE','Russia':'RUS','Colombia':'COL','Chile':'CHI','Ecuador':'ECU','Paraguay':'PAR','Peru':'PER','Venezuela':'VEN','Costa Rica':'CRC','Jamaica':'JAM','Iran':'IRN','Iraq':'IRQ','Qatar':'QAT','United Arab Emirates':'UAE','New Zealand':'NZL','Tunisia':'TUN','Algeria':'ALG','Mali':'MLI','Burkina Faso':'BFA','DR Congo':'COD','Congo':'CGO','Angola':'ANG','Zambia':'ZAM','Zimbabwe':'ZIM','Kenya':'KEN','Tanzania':'TAN','Uganda':'UGA'};
-  const code=codes[t.name];if(!code)return false;
-  const pool=new Map();
-  for(const roster of Object.values(index))for(const p of roster){if(p&&p.name&&p.nationality===code&&!pool.has(p.name))pool.set(p.name,p)}
-  selected=[...pool.values()];
- }else{
-  const needle=clubKey(t.name),names=Object.keys(index);
-  const exact=names.find(n=>clubKey(n)===needle);
-  const candidates=exact?[exact]:names.filter(n=>clubKey(n).includes(needle)||needle.includes(clubKey(n)));
-  if(!candidates.length)return false;
-  candidates.sort((x,y)=>Math.abs(clubKey(x).length-needle.length)-Math.abs(clubKey(y).length-needle.length));
-  selected=index[candidates[0]]||[];
- }
- const unique=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
+ const needle=clubKey(t.name),names=Object.keys(index);
+ const exact=names.find(n=>clubKey(n)===needle);
+ const candidates=exact?[exact]:names.filter(n=>clubKey(n).includes(needle)||needle.includes(clubKey(n)));
+ if(!candidates.length)return false;
+ candidates.sort((x,y)=>Math.abs(clubKey(x).length-needle.length)-Math.abs(clubKey(y).length-needle.length));
+ const selected=index[candidates[0]]||[];
+ const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}'),positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(Number.isFinite(Number(p.rating)))ratings[p.name]=Number(p.rating);if(p.position)positions[p.name]=p.position}});
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
- if(t.type==='national'){
-  const pools={GK:[],DF:[],MF:[],FW:[]};
-  for(const p of selected)pools[positionGroup(p&&p.position)].push(p);
-  const score=p=>Number(ratings[p.name]||playerRatings[p.name]||playerProfile(p.name).overall);
-  for(const g of Object.keys(pools))pools[g].sort((a,b)=>score(b)-score(a));
-  selected=[...pools.GK.slice(0,3),...pools.DF.slice(0,8),...pools.MF.slice(0,8),...pools.FW.slice(0,4)];
-  const used=new Set(selected.map(p=>p.name));
-  for(const p of [...pools.GK,...pools.DF,...pools.MF,...pools.FW])if(selected.length<23&&!used.has(p.name)){selected.push(p);used.add(p.name)}
- }
- const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
  if(uniqueNames.length<11)return false;
  local[t.name]=selected.slice(0,23);
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
@@ -395,7 +395,7 @@ function simulate(h,a,style,knockout){
  events.sort((a,b)=>a.minute-b.minute);
  return {goals:score,events,stats:matchStats,lineups,teams:[h,a],extra:periodLabel==='AFTER EXTRA TIME',periodLabel,penalties};
 }
-document.getElementById('simulate').onclick=async()=>{let h=team(document.getElementById('homeSearch').value,'club'),a=team(document.getElementById('awaySearch').value,'club');if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}const btn=document.getElementById('simulate');btn.disabled=true;const oldLabel=btn.textContent;btn.textContent='LOADING REAL SQUADS…';try{const loaded=await Promise.all([loadOpenFootballSquad(h),loadOpenFootballSquad(a)]);if(!loaded[0]||!loaded[1]){alert('A current squad could not be found for '+(!loaded[0]?h.name:a.name)+'. This team may not have a published squad in OpenFootballBase. A national-team squad may be assembled from players whose listed nationality matches that country.');return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});}catch(err){alert('Could not load live squads: '+err.message+'. Check your connection and try again.');}finally{btn.disabled=false;btn.textContent=oldLabel;}};
+document.getElementById('simulate').onclick=async()=>{let h=team(document.getElementById('homeSearch').value,'club'),a=team(document.getElementById('awaySearch').value,'club');if(!h.name||!a.name||h.name.toLowerCase()===a.name.toLowerCase()){alert('Choose two different teams first.');return}const btn=document.getElementById('simulate');btn.disabled=true;const oldLabel=btn.textContent;btn.textContent='LOADING REAL SQUADS…';try{const loaded=await Promise.all([loadOpenFootballSquad(h),loadOpenFootballSquad(a)]);if(!loaded[0]||!loaded[1]){alert('A current squad could not be found for '+(!loaded[0]?h.name:a.name)+'. This team may not have a published squad in OpenFootballBase. A verified senior call-up list is not yet available for this national team.');return}let m=simulate(h,a,document.getElementById('style').value,document.getElementById('format').value==='knockout');if(!m)return;render(m);document.getElementById('match').style.display='block';document.getElementById('match').scrollIntoView({behavior:'smooth'});}catch(err){alert('Could not load live squads: '+err.message+'. Check your connection and try again.');}finally{btn.disabled=false;btn.textContent=oldLabel;}};
 function ratingForDisplay(name){const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');return Number(saved[name]||playerRatings[name]||playerProfile(name).overall)}
 function render(m){document.getElementById('homeName').textContent=m.teams[0].name;document.getElementById('awayName').textContent=m.teams[1].name;document.getElementById('score').textContent=m.goals.join(' - ')+(m.penalties&&m.penalties.some(v=>v>0)?' ('+m.penalties.join(' - ')+')':'');document.getElementById('matchStatus').textContent=m.penalties&&m.penalties.some(v=>v>0)?'AFTER PENALTIES':m.periodLabel||'FULL TIME';let [h,a]=m.teams,[x,y]=m.stats;
 document.getElementById('overview').innerHTML=`<h3>Match summary</h3><p>${esc(h.name)} ${m.goals[0]}-${m.goals[1]} ${esc(a.name)}. ${m.goals[0]>m.goals[1]?esc(h.name)+' take the victory.':m.goals[1]>m.goals[0]?esc(a.name)+' take the victory.':'The teams share the points.'}</p><div class="coverage"><span class="pill">⚽ ${m.goals[0]+m.goals[1]} goals</span><span class="pill">🟨 ${x.cards+y.cards} yellow cards</span><span class="pill">🔄 ${x.subs+y.subs} substitutions</span><span class="pill">🟥 ${x.reds+y.reds} red cards</span></div><h3 style="margin-top:18px">Key numbers</h3>${statrow('Possession',x.pos,y.pos,'%')}${statrow('Shots',x.shots,y.shots)}${statrow('Shots on target',x.sot,y.sot)}`;
