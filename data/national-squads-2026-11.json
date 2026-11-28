@@ -1,0 +1,112 @@
+{
+  "season": "November 2026",
+  "source": "The FA, England men's senior squad announcement, 6 November 2026; squad updates 9-10 November 2026",
+  "teams": {
+    "England": [
+      {
+        "name": "Jordan Pickford",
+        "position": "GK"
+      },
+      {
+        "name": "Jason Steele",
+        "position": "GK"
+      },
+      {
+        "name": "James Trafford",
+        "position": "GK"
+      },
+      {
+        "name": "Trent Alexander-Arnold",
+        "position": "DF"
+      },
+      {
+        "name": "Jarrad Branthwaite",
+        "position": "DF"
+      },
+      {
+        "name": "Dan Burn",
+        "position": "DF"
+      },
+      {
+        "name": "Lewis Hall",
+        "position": "DF"
+      },
+      {
+        "name": "James Hill",
+        "position": "DF"
+      },
+      {
+        "name": "Ezri Konsa",
+        "position": "DF"
+      },
+      {
+        "name": "Jarell Quansah",
+        "position": "DF"
+      },
+      {
+        "name": "Djed Spence",
+        "position": "DF"
+      },
+      {
+        "name": "Ben White",
+        "position": "DF"
+      },
+      {
+        "name": "Elliot Anderson",
+        "position": "MF"
+      },
+      {
+        "name": "Jobe Bellingham",
+        "position": "MF"
+      },
+      {
+        "name": "Jude Bellingham",
+        "position": "MF"
+      },
+      {
+        "name": "James Garner",
+        "position": "MF"
+      },
+      {
+        "name": "Josh King",
+        "position": "MF"
+      },
+      {
+        "name": "Myles Lewis-Skelly",
+        "position": "MF"
+      },
+      {
+        "name": "Declan Rice",
+        "position": "MF"
+      },
+      {
+        "name": "Dominic Calvert-Lewin",
+        "position": "FW"
+      },
+      {
+        "name": "Eberechi Eze",
+        "position": "FW"
+      },
+      {
+        "name": "Morgan Gibbs-White",
+        "position": "FW"
+      },
+      {
+        "name": "Anthony Gordon",
+        "position": "FW"
+      },
+      {
+        "name": "Harry Kane",
+        "position": "FW"
+      },
+      {
+        "name": "Rio Ngumoha",
+        "position": "FW"
+      },
+      {
+        "name": "Morgan Rogers",
+        "position": "FW"
+      }
+    ]
+  }
+}
