@@ -299,11 +299,126 @@
         "name": "Stuart Wilkin",
         "position": "FW"
       }
+    ],
+    "Argentina": [
+      {
+        "name": "Emiliano Martínez",
+        "position": "GK"
+      },
+      {
+        "name": "Gerónimo Rulli",
+        "position": "GK"
+      },
+      {
+        "name": "Juan Musso",
+        "position": "GK"
+      },
+      {
+        "name": "Santiago Beltrán",
+        "position": "GK"
+      },
+      {
+        "name": "Gonzalo Montiel",
+        "position": "DF"
+      },
+      {
+        "name": "Agustín Giay",
+        "position": "DF"
+      },
+      {
+        "name": "Aarón Anselmino",
+        "position": "DF"
+      },
+      {
+        "name": "Mariano Troilo",
+        "position": "DF"
+      },
+      {
+        "name": "Leonardo Balerdi",
+        "position": "DF"
+      },
+      {
+        "name": "Lisandro Martínez",
+        "position": "DF"
+      },
+      {
+        "name": "Facundo Medina",
+        "position": "DF"
+      },
+      {
+        "name": "Nicolás Tagliafico",
+        "position": "DF"
+      },
+      {
+        "name": "Román Vega",
+        "position": "DF"
+      },
+      {
+        "name": "Ezequiel Fernández",
+        "position": "MF"
+      },
+      {
+        "name": "Máximo Perrone",
+        "position": "MF"
+      },
+      {
+        "name": "Exequiel Palacios",
+        "position": "MF"
+      },
+      {
+        "name": "Valentín Barco",
+        "position": "MF"
+      },
+      {
+        "name": "Alexis Mac Allister",
+        "position": "MF"
+      },
+      {
+        "name": "Enzo Fernández",
+        "position": "MF"
+      },
+      {
+        "name": "Nico Paz",
+        "position": "MF"
+      },
+      {
+        "name": "Matías Soulé",
+        "position": "MF"
+      },
+      {
+        "name": "Franco Mastantuono",
+        "position": "MF"
+      },
+      {
+        "name": "Giuliano Simeone",
+        "position": "MF"
+      },
+      {
+        "name": "Gianluca Prestianni",
+        "position": "MF"
+      },
+      {
+        "name": "Thiago Almada",
+        "position": "MF"
+      },
+      {
+        "name": "José Manuel López",
+        "position": "FW"
+      },
+      {
+        "name": "Santiago Castro",
+        "position": "FW"
+      },
+      {
+        "name": "Julián Álvarez",
+        "position": "FW"
+      }
     ]
   },
   "sources": {
     "Singapore": "Football Association of Singapore squad announcement, 4 November 2026, for the Mizuho Blue Challenge; corroborated by ASEAN Football Federation and contemporaneous reporting.",
-    "Malaysia": "ScoutBase current Malaysia squad snapshot, accessed 23 November 2026. Independent reference data, not an official FAM call-up announcement."
+    "Malaysia": "ScoutBase current Malaysia squad snapshot, accessed 23 November 2026. Independent reference data, not an official FAM call-up announcement.",
+    "Argentina": "Argentina senior men's squad announced 3 November 2026 for friendlies against Uruguay and Costa Rica; Reuters report syndicated by The Straits Times and The Daily Star, published 4 November 2026. 28 players."
   },
   "refresh": {
     "provider": "ScoutBase",
