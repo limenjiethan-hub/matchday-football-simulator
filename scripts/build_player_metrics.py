@@ -227,7 +227,7 @@ def add_stat_rows(records, frame, stat_type, alias_to_id):
     if player_col is not None:
         for _, group in frame.groupby(player_col, dropna=False, sort=False):
             if team_col is not None:
-                aggregate = group[group[team_col].astype(str).str.fullmatch(r"\\s*\\d+\\s+Teams\\s*", case=False)]
+                aggregate = group[group[team_col].astype(str).str.fullmatch(r"\s*\d+\s+Teams\s*", case=False)]
                 if not aggregate.empty:
                     row_groups.append(aggregate.iloc[0])
                     continue
