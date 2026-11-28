@@ -27,7 +27,11 @@ jobs:
           restore-keys: |
             matchday-player-data-\${{ runner.os }}-
       - name: Install data tools
-        run: pip install "soccerdata==1.8.8" pandas
+        run: |
+          pip install "soccerdata==1.8.8" pandas
+          pip uninstall -y tls-client || true
+          pip install "python-tls-client==1.0.4"
+          python -c "import tls_client; print('TLS client:', tls_client.__file__)"
       - name: Validate rating pipeline syntax
         run: python -m py_compile scripts/build_player_metrics.py
       - name: Build player performance ratings and recent form
