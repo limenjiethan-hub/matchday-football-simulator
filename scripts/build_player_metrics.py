@@ -437,7 +437,7 @@ def make_ratings(records):
         }
     return result
 
-def build_form(leagues, alias_to_id):
+def build_form(leagues, alias_to_id, ratings):
     """Derive recent form from recent player match reports across supported competitions."""
     form_scores = defaultdict(list)
     for index, league in enumerate(leagues):
@@ -482,7 +482,14 @@ def build_form(leagues, alias_to_id):
             except Exception as exc:
                 print(f"  goalkeeper match data unavailable: {type(exc).__name__}", flush=True)
                 keepers = pd.DataFrame()
-            for frame, is_keeper in ((summary, False), (keepers, True)):
+            try:
+                misc = flat_frame(reader.read_player_match_stats("misc", match_id=ids))
+            except Exception as exc:
+                print(f"  miscellaneous match data unavailable: {type(exc).__name__}", flush=True)
+                misc = pd.DataFrame()
+
+            match_records = {}
+            for frame, kind in ((summary, "summary"), (keepers, "keepers"), (misc, "misc")):
                 if frame.empty:
                     continue
                 for _, row in frame.iterrows():
@@ -496,24 +503,50 @@ def build_form(leagues, alias_to_id):
                         date_value = pd.to_datetime(row.get("date"), errors="coerce", utc=True)
                     if pd.isna(date_value):
                         continue
-                    minutes = number(row, "playing time min", "min")
-                    if minutes < 10:
-                        continue
-                    if is_keeper:
-                        saves = number(row, "performance saves", "saves")
-                        goals_against = number(row, "performance ga", "ga")
-                        clean_sheet = number(row, "performance cs", "cs")
-                        score = 6.0 + saves * 0.10 - goals_against * 0.35 + clean_sheet * 0.6
+                    key = (rid, game)
+                    rec = match_records.setdefault(key, {
+                        "date": date_value, "minutes": 0.0, "goals": 0.0,
+                        "assists": 0.0, "shots": 0.0, "sot": 0.0,
+                        "yellow": 0.0, "red": 0.0, "saves": 0.0,
+                        "goals_against": 0.0, "clean_sheet": 0.0,
+                        "tackles_won": 0.0, "interceptions": 0.0,
+                        "aerial_won": 0.0, "is_keeper": False,
+                    })
+                    if kind == "summary":
+                        rec["minutes"] = max(rec["minutes"], number(row, "playing time min", "min"))
+                        rec["goals"] += number(row, "performance gls", "gls")
+                        rec["assists"] += number(row, "performance ast", "ast")
+                        rec["shots"] += number(row, "standard sh", "sh")
+                        rec["sot"] += number(row, "standard sot", "sot")
+                        rec["yellow"] += number(row, "performance crdy", "crdy")
+                        rec["red"] += number(row, "performance crdr", "crdr")
+                    elif kind == "keepers":
+                        rec["is_keeper"] = True
+                        rec["minutes"] = max(rec["minutes"], number(row, "playing time min", "min"))
+                        rec["saves"] += number(row, "performance saves", "saves")
+                        rec["goals_against"] += number(row, "performance ga", "ga")
+                        rec["clean_sheet"] += number(row, "performance cs", "cs")
                     else:
-                        goals = number(row, "performance gls", "gls")
-                        assists = number(row, "performance ast", "ast")
-                        shots = number(row, "standard sh", "sh")
-                        sot = number(row, "standard sot", "sot")
-                        yellow = number(row, "performance crdy", "crdy")
-                        red = number(row, "performance crdr", "crdr")
-                        score = 6.0 + goals * 1.1 + assists * 0.75 + sot * 0.12 + shots * 0.025 - yellow * 0.35 - red * 1.5
-                    score = max(1.0, min(10.0, score))
-                    form_scores[rid].append((date_value, score))
+                        rec["tackles_won"] += number(row, "performance tklw", "tklw")
+                        rec["interceptions"] += number(row, "performance int", "int")
+                        rec["aerial_won"] += number(row, "performance won", "won")
+
+            for (rid, _game), rec in match_records.items():
+                if rec["minutes"] < 10:
+                    continue
+                is_keeper = rec["is_keeper"] or ratings.get(rid, {}).get("position") == "GK"
+                if is_keeper:
+                    score = 6.0 + rec["saves"] * 0.10 - rec["goals_against"] * 0.35 + rec["clean_sheet"] * 0.6
+                else:
+                    score = (
+                        6.0 + rec["goals"] * 1.1 + rec["assists"] * 0.75
+                        + rec["sot"] * 0.12 + rec["shots"] * 0.025
+                        + rec["tackles_won"] * 0.04 + rec["interceptions"] * 0.05
+                        + rec["aerial_won"] * 0.02
+                        - rec["yellow"] * 0.35 - rec["red"] * 1.5
+                    )
+                score = max(1.0, min(10.0, score))
+                form_scores[rid].append((rec["date"], score))
         except Exception as exc:
             print(f"FBref form skipped for {league}: {type(exc).__name__}: {exc}", flush=True)
 
@@ -555,7 +588,7 @@ def main():
     if not ratings:
         raise SystemExit("FBref returned no Reep-matched player ratings; refusing to publish an empty file.")
 
-    form = build_form(processed, alias_to_id)
+    form = build_form(processed, alias_to_id, ratings)
     by_name = {}
     ambiguous = set()
     for rid, metric in ratings.items():
