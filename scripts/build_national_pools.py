@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Build national player pools from a global player database with recorded national-team links.
+
+Players are only assigned where the source records a current national-team association.
+This is not an official matchday call-up list. No names or positions are fabricated.
+"""
+import json, pathlib, re, subprocess, unicodedata
+import duckdb
+
+DB = pathlib.Path("/tmp/transfermarkt-datasets.duckdb")
+URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb"
+subprocess.run(["curl", "-fL", "--retry", "3", "--retry-delay", "5", URL, "-o", str(DB)], check=True)
+
+idx = pathlib.Path("index.html").read_text(encoding="utf-8")
+m = re.search(r"const national = \x60([^\x60]*)\x60", idx)
+if not m:
+    raise SystemExit("National team directory not found")
+teams = [x.strip() for x in m.group(1).split(",") if x.strip()]
+
+def norm(v):
+    v = unicodedata.normalize("NFKD", str(v or ""))
+    v = "".join(c for c in v if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", v.lower())
+
+aliases = {
+    "ivorycoast":"cotedivoire", "capeverde":"caboverde", "chinesetaipei":"taiwan",
+    "drc":"democraticrepublicofthecongo", "drcongo":"democraticrepublicofthecongo",
+    "congo":"republicofthecongo", "unitedstatesofamerica":"unitedstates",
+    "turkey":"turkiye", "czechrepublic":"czechia", "republicofireland":"ireland",
+    "macao":"macau", "southkorea":"korearepublic", "northkorea":"koreademocraticpeoplesrepublic",
+    "england":"england", "scotland":"scotland", "wales":"wales",
+    "northernireland":"northernireland", "kosovo":"kosovo", "curacao":"curacao",
+    "hongkong":"hongkong", "russia":"russia", "iran":"iran",
+}
+def key(v):
+    k = norm(v)
+    return aliases.get(k, k)
+
+con = duckdb.connect(str(DB), read_only=True)
+tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+required = {"players", "national_teams", "countries"}
+if not required.issubset(tables):
+    raise SystemExit(f"Global source missing required tables: {sorted(required - tables)}")
+def cols(table):
+    return [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {table}").fetchall()]
+pc, nc, cc = cols("players"), cols("national_teams"), cols("countries")
+def choose(have, options, label):
+    for x in options:
+        if x in have: return x
+    raise SystemExit(f"Could not identify {label}; available columns: {have}")
+pid = choose(pc, ["current_national_team_id"], "player national team ID")
+pname = choose(pc, ["name", "player_name"], "player name")
+ppos = next((x for x in ["position", "main_position"] if x in pc), None)
+ntid = choose(nc, ["national_team_id", "id"], "national team ID")
+ntcountry = choose(nc, ["country_id"], "national team country ID")
+cid = choose(cc, ["country_id", "id"], "country ID")
+cname = choose(cc, ["country_name", "name"], "country name")
+pos_sql = f'p."{ppos}"' if ppos else "NULL"
+rows = con.execute(f'''
+ SELECT c."{cname}", p."{pname}", {pos_sql},
+        COALESCE(p.international_caps, 0)
+ FROM players p
+ JOIN national_teams n ON p."{pid}" = n."{ntid}"
+ JOIN countries c ON n."{ntcountry}" = c."{cid}"
+ WHERE p."{pname}" IS NOT NULL AND trim(p."{pname}") <> ''
+ ORDER BY c."{cname}", p."{pname}"
+''').fetchall()
+
+def pos(v):
+    s = str(v or "").lower()
+    if "goal" in s or s in ("gk", "keeper"): return "GK"
+    if "def" in s or s in ("df", "cb", "lb", "rb"): return "DF"
+    if "mid" in s or s in ("mf", "cm", "dm", "am"): return "MF"
+    if "attack" in s or "forward" in s or s in ("fw", "st", "wing"): return "FW"
+    return "MF"
+
+by_team = {}
+for country, name, position, caps in rows:
+    k = key(country)
+    item = {"name": str(name), "position": pos(position)}
+    if caps is not None: item["internationalCaps"] = int(caps)
+    by_team.setdefault(k, {})[norm(name)] = item
+
+# Merge the existing club-nationality pools as a secondary source, without replacing
+# a player's explicit national-team association.
+old_path = pathlib.Path("data/national-player-pools-2026-27.json")
+old = json.loads(old_path.read_text(encoding="utf-8")) if old_path.exists() else {"teams": {}}
+for country, players in old.get("teams", {}).items():
+    bucket = by_team.setdefault(key(country), {})
+    for player in players:
+        bucket.setdefault(norm(player.get("name")), {
+            "name": player["name"], "position": pos(player.get("position")),
+            "source": "club nationality record; not a verified national-team selection"
+        })
+
+output = {}
+for team in teams:
+    players = list(by_team.get(key(team), {}).values())
+    players.sort(key=lambda p: ({"GK":0,"DF":1,"MF":2,"FW":3}.get(p["position"],4), -int(p.get("internationalCaps",0)), p["name"]))
+    output[team] = players[:60]
+payload = {
+    "season": "2026/27",
+    "source": [
+        "Transfermarkt-derived global player database: current national-team association and international caps",
+        "OpenFootballBase club squad nationality records as a secondary fallback"
+    ],
+    "data_type": "preloaded national-team player pools; source affiliation is not a live official call-up list",
+    "coverage": {"directory_teams": len(teams), "teams_with_players": sum(bool(v) for v in output.values()),
+                 "teams_with_starting_xi": sum(len(v) >= 11 for v in output.values()),
+                 "player_records": sum(len(v) for v in output.values())},
+    "teams": output
+}
+old_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",",":")), encoding="utf-8")
+print(json.dumps(payload["coverage"]))
