@@ -209,7 +209,7 @@ def main():
     chosen = {}
     for (player_id, season), stats in aggregates.items():
         rank = season_rank(season)
-        if rank < 2023 or stats["appearances"] < 10:
+        if rank < 202300 or stats["appearances"] < 10:
             continue
         previous = chosen.get(player_id)
         if previous is None or rank > previous["season_rank"] or (
