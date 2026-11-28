@@ -341,7 +341,7 @@ function poolSourcePriority(p){const s=String(p.source||'');if(s.includes('Wikip
 function selectNationalPoolSquad(players){
  const sorted=[...players].sort((a,b)=>poolSourcePriority(a)-poolSourcePriority(b)||String(b.lastInternationalAppearance||'').localeCompare(String(a.lastInternationalAppearance||''))||(Number(b.internationalCaps)||0)-(Number(a.internationalCaps)||0));
  const seen=new Set();
- return sorted.filter(p=>{const k=String(p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!k||seen.has(k))return false;seen.add(k);return true});
+ return sorted.filter(p=>{const k=normalizePlayerName(p.name);if(!k||seen.has(k))return false;seen.add(k);return true});
 }
 let nationalCoveragePromise=null;
 async function loadNationalCoverage(){
@@ -380,8 +380,8 @@ async function loadOpenFootballSquad(t){
    const pool=await loadNationalPool(t.name);
    if(Array.isArray(pool.players)&&pool.players.length>0){
     const broader=selectNationalPoolSquad(pool.players);
-    const seen=new Set(selected.map(p=>String(p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')));
-    const additions=broader.filter(p=>{const key=String(p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true});
+    const seen=new Set(selected.map(p=>normalizePlayerName(p.name)));
+    const additions=broader.filter(p=>{const key=normalizePlayerName(p.name);if(!key||seen.has(key))return false;seen.add(key);return true});
     selected=[...selected,...additions];
     source+=(source?' + ':'')+'National player pool · '+pool.season;
     t._poolNote='Complete sourced senior-player pool, including historical international appearances and recorded national-team affiliations. This is not an official current call-up.';
