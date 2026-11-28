@@ -1,5 +1,5 @@
-const CACHE='matchday-v21';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./clubs-directory.json','./data/squads-2026-27.json','./data/squads-manifest.json','./data/national-squads-2026-11.json','./data/national-player-pools-coverage.json'];
+const CACHE='matchday-v22';
+const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./clubs-directory.json','./data/transfermarkt-club-directory.json','./data/squads-2026-27.json','./data/squads-manifest.json','./data/national-squads-2026-11.json','./data/national-player-pools-coverage.json'];
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
