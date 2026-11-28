@@ -231,15 +231,14 @@ def wiki_title(team):
 def wiki_squad(team):
     page_url = registry_wiki_url(team)
     title = unquote(page_url.rsplit("/",1)[-1].replace("_"," ")) if page_url else wiki_title(team)
-    url = "https://en.wikipedia.org/w/api.php"
     try:
-        response = requests.get(url, params={"action":"parse","page":title,"prop":"text","format":"json"},
-                                headers=WIKI_HEADERS, timeout=25)
+        if page_url:
+            response = requests.get(page_url, headers=WIKI_HEADERS, timeout=12)
+        else:
+            response = requests.get("https://en.wikipedia.org/wiki/" + requests.utils.quote(title.replace(" ","_")),
+                                    headers=WIKI_HEADERS, timeout=12)
         if response.status_code != 200: return team, []
-        data = response.json()
-        html = data.get("parse",{}).get("text",{}).get("*","")
-        if not html: return team, []
-        soup = BeautifulSoup(html,"html.parser")
+        soup = BeautifulSoup(response.text,"html.parser")
         for table in soup.find_all("table"):
             try:
                 frames = pd.read_html(io.StringIO(str(table)))
@@ -251,17 +250,17 @@ def wiki_squad(team):
                 df.columns = [" ".join(str(y) for y in x if str(y)!="nan").strip() for x in df.columns]
             cols = {str(x).strip().lower():x for x in df.columns}
             player_col = next((v for k,v in cols.items() if "player" in k),None)
-            caps_col = next((v for k,v in cols.items() if "cap" in k),None)
-            if player_col is None or caps_col is None: continue
-            pos_col = next((v for k,v in cols.items() if k in ("pos","position") or "position" in k),None)
+            if player_col is None: continue
+            pos_col = next((v for k,v in cols.items() if k in ("pos","pos.","position") or "position" in k),None)
             number_col = next((v for k,v in cols.items() if k in ("no.","no","number","squad no.") or "number" in k),None)
             result=[]
             for _, row in df.iterrows():
                 name = str(row.get(player_col,"")).strip()
                 if not name or name.lower() in ("nan","player"): continue
                 name = re.sub(r"\\s*\\[[^]]*\\]","",name).strip()
+                if not name or len(name)>90: continue
                 entry={"name":name,"position":pos(row.get(pos_col,"MF") if pos_col else "MF"),
-                       "source":"Wikipedia national-team squad table"}
+                       "source":"Wikipedia national-team player table"}
                 if number_col:
                     try: entry["number"]=int(float(row[number_col]))
                     except Exception: pass
@@ -341,7 +340,7 @@ for country, players in appearance_pools.items():
 output = {}
 def source_priority(player):
     source = str(player.get("source",""))
-    if "Wikipedia national-team squad" in source: return 0
+    if "Wikipedia national-team" in source: return 0
     if "current national-team affiliation" in source: return 1
     if "11footy recorded national-team" in source: return 2
     if "country of citizenship" in source or "supplemental profile citizenship" in source: return 3
