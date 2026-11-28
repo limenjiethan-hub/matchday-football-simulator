@@ -333,11 +333,13 @@ async function loadTransfermarktClubSquads(){
 }
 async function loadOpenFootballSquad(t){
  const local=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
+ const sources=JSON.parse(localStorage.getItem('matchdaySquadSources')||'{}');
+ const applyCachedSource=(key,fallback)=>{t._squadSource=sources[key]||fallback;if(t._squadSource.includes('Transfermarkt'))t._squadNote='Transfermarkt fallback uses current-club profile associations, not an official matchday squad. Source snapshot dates vary by player.';if(t._squadSource.includes('National player pool'))t._poolNote='This is a sourced player pool, not a confirmed current squad. Some records may be historical or eligibility-only.';return true;};
  if(t.type==='national'){
   const season=t.season||'2026-27';
   if(season!=='2026-27'){t._squadNote='National player pools are available for 2026/27 only. Select the 2026/27 season.';return false;}
-  if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
-  if(Array.isArray(local[t.name+'@'+season])&&local[t.name+'@'+season].length>=11)return true;
+  if(Array.isArray(local[t.name])&&local[t.name].length>=11)return applyCachedSource(t.name,'User-imported squad');
+  if(Array.isArray(local[t.name+'@'+season])&&local[t.name+'@'+season].length>=11)return applyCachedSource(t.name+'@'+season,'Cached national squad');
   let selected=null,source='';
   try{
    const data=await loadNationalSquads();
@@ -356,14 +358,16 @@ async function loadOpenFootballSquad(t){
   selected.forEach(p=>{if(p&&p.name&&p.position)positions[p.name]=p.position});
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
   local[t.name+'@'+season]=selected;
+  sources[t.name+'@'+season]=source;
   localStorage.setItem('matchdaySquads',JSON.stringify(local));
+  localStorage.setItem('matchdaySquadSources',JSON.stringify(sources));
   t._squadSource=source;
   return true;
  }
  const season=t.season||'2026-27';
  // A legacy unversioned squad is an explicit user import; keep it available as an override.
- if(Array.isArray(local[t.name])&&local[t.name].length>=11)return true;
- if(Array.isArray(local[t.name+'@'+season])&&local[t.name+'@'+season].length>=11)return true;
+ if(Array.isArray(local[t.name])&&local[t.name].length>=11)return applyCachedSource(t.name,'User-imported squad');
+ if(Array.isArray(local[t.name+'@'+season])&&local[t.name+'@'+season].length>=11)return applyCachedSource(t.name+'@'+season,'Cached club squad');
  const seasonData=await loadSquadIndex(season);
  const index=seasonData.clubs||{};
  const needle=clubKey(t.name),names=Object.keys(index);
@@ -391,7 +395,9 @@ async function loadOpenFootballSquad(t){
  localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
  if(uniqueNames.length<11)return false;
  local[t.name+'@'+season]=selected.slice(0,23);
+ sources[t.name+'@'+season]=source;
  localStorage.setItem('matchdaySquads',JSON.stringify(local));
+ localStorage.setItem('matchdaySquadSources',JSON.stringify(sources));
  t._squadSource=source;
  return true;
 }
@@ -540,7 +546,7 @@ const shootout=Array.isArray(m.penalties)&&m.penalties[0]!==m.penalties[1];const
 document.getElementById('events').innerHTML='<h3>Match events</h3>'+m.events.map(e=>`<div class="event"><div class="minute">${e.minute}'</div><div class="event-icon">${e.icon}</div><div><p><b>${esc(e.title)}</b></p><small>${esc(e.detail)}</small></div></div>`).join('');
 let keys=[['Possession','pos','%'],['Shots','shots',''],['Shots on target','sot',''],['Expected goals','xg',''],['Passes','passes',''],['Pass accuracy','accuracy','%'],['Tackles','tackles',''],['Fouls','fouls',''],['Corners','corners',''],['Offsides','offsides',''],['Saves','saves',''],['Yellow cards','cards',''],['Red cards','reds',''],['Substitutions','subs','']];
 document.getElementById('stats').innerHTML='<h3>Detailed statistics</h3>'+keys.map(([n,k,u])=>statrow(n,x[k],y[k],u)).join('');
-document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3><p class="tiny muted">Season ${esc((m.teams[i].season||'2026-27').replace('-','/'))} · ${esc(m.teams[i]._squadSource||'User-imported squad')}</p>${m.teams[i]._poolNote?`<p class="tiny muted">${esc(m.teams[i]._poolNote)}</p>`:''}${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} · ${formForDisplay(p)})</span></div>`).join('')}<p class="tiny muted">Substitutes</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} · ${formForDisplay(p)})</span></div>`).join('')}</div>`).join('')+'</div>';
+document.getElementById('lineups').innerHTML='<h3>Starting lineups & matchday squad</h3><div class="lineupgrid">'+m.lineups.map((l,i)=>`<div class="lineup"><h3>${esc(m.teams[i].name)}</h3><p class="tiny muted">Season ${esc((m.teams[i].season||'2026-27').replace('-','/'))} · ${esc(m.teams[i]._squadSource||'User-imported squad')}</p>${m.teams[i]._poolNote?`<p class="tiny muted">${esc(m.teams[i]._poolNote)}</p>`:''}${m.teams[i]._squadNote?`<p class="tiny muted">${esc(m.teams[i]._squadNote)}</p>`:''}${l.slice(0,11).map((p,j)=>`<div class="player">${j===0?'🧤':j<5?'🛡️':j<8?'⚙️':'⚡'} ${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} · ${formForDisplay(p)})</span></div>`).join('')}<p class="tiny muted">Substitutes</p>${l.slice(11,18).map(p=>`<div class="player">${esc(p)} <span class="tiny muted">(${ratingForDisplay(p)} · ${formForDisplay(p)})</span></div>`).join('')}</div>`).join('')+'</div>';
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));document.querySelectorAll('.tabbody').forEach(d=>d.style.display=d.id==='overview'?'block':'none');window.matchdayLatest=m;saveMatchHistory(m)}
 function saveMatchHistory(m){
  try{const history=JSON.parse(localStorage.getItem('matchdayHistory')||'[]');
