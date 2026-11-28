@@ -162,5 +162,37 @@ pool_payload = {
 (out / "national-player-pools-2026-27.json").write_text(json.dumps(pool_payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
 print(f"Built nationality pools for {len(national_pools)} of {len(national_names)} national teams; career rows scanned: {len(career_rows)}.")
 
+# Build a latest-known historical roster index for clubs that are absent from
+# the selected season. This is a clearly labelled fallback, never presented as
+# a current registration list.
+latest_by_club = {}
+for season in sorted(by_season):
+    for club, players in by_season[season].items():
+        latest_by_club[club] = {"season": season, "players": players}
+historical_payload = {
+    "source": "OpenFootballBase / Wikipedia and Wikidata",
+    "note": "Latest available historical squad per club; use only when no selected-season or current-club source exists.",
+    "clubs": latest_by_club
+}
+(out / "historical-club-squads.json").write_text(
+    json.dumps(historical_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+)
+directory_path = pathlib.Path("clubs-directory.json")
+if directory_path.exists():
+    directory = json.loads(directory_path.read_text(encoding="utf-8")).get("clubs", [])
+    historical_keys = {norm(name) for name in latest_by_club}
+    matched = [club.get("name", "") for club in directory if norm(club.get("name", "")) in historical_keys]
+    unmatched = [club.get("name", "") for club in directory if norm(club.get("name", "")) not in historical_keys]
+    report = {
+        "directory_clubs": len(directory),
+        "clubs_with_historical_openfootball_rosters": len(matched),
+        "clubs_without_exact_historical_name_match": len(unmatched),
+        "unmatched_clubs": unmatched
+    }
+    pathlib.Path("data/club-squad-coverage.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Historical OpenFootball fallback: {len(latest_by_club)} clubs; {len(matched)}/{len(directory)} directory clubs matched by exact normalized name.", flush=True)
+
 (out / "squads-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"Built {len(by_season)} seasons, {total_clubs} club-season squads and {total_players} squad entries.")
