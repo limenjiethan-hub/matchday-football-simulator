@@ -28,6 +28,116 @@ small,.muted{color:var(--muted)}.tiny{font-size:11px}.coverage{display:flex;gap:
 .notice{background:#fff8e8;border:1px solid #f0dfb5;color:#75551a;padding:11px;border-radius:10px;font-size:12px;margin-top:12px}
 footer{text-align:center;color:#8a91a0;font-size:11px;padding:10px}
 @media(max-width:650px){.grid,.lineupgrid{grid-template-columns:1fr}.score{font-size:34px}.panel{padding:14px}header{padding:18px 16px}.actions{flex-direction:column}.scoreline{gap:6px}.clubname{font-size:13px}}
+
+/* MATCHDAY FUTURE RED: full visual redesign */
+:root{
+ --red:#ff1838;--red2:#b50025;--navy:#080b14;--ink:#f5f6fb;
+ --muted:#9da8bb;--line:rgba(255,255,255,.11);--bg:#070910;
+ --white:#101521;--green:#35d89a;
+ color-scheme:dark;
+}
+html{background:#070910;scroll-behavior:smooth}
+body{
+ min-height:100vh;color:#f4f6fb;
+ background:
+  radial-gradient(ellipse at 14% 4%,rgba(255,20,56,.23),transparent 34rem),
+  radial-gradient(ellipse at 88% 24%,rgba(185,0,35,.16),transparent 32rem),
+  linear-gradient(145deg,#070910 0%,#0b0e18 48%,#090b13 100%);
+ background-attachment:fixed;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.42;
+ background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+ background-size:46px 46px;
+ mask-image:linear-gradient(to bottom,black,transparent 88%);
+}
+body:after{
+ content:"";position:fixed;pointer-events:none;z-index:-1;width:42rem;height:42rem;right:-24rem;top:22rem;
+ border:1px solid rgba(255,24,56,.15);border-radius:50%;
+ box-shadow:0 0 0 42px rgba(255,24,56,.025),0 0 0 84px rgba(255,24,56,.02),0 0 110px rgba(255,24,56,.08);
+}
+header{
+ position:relative;overflow:hidden;
+ background:linear-gradient(112deg,rgba(91,0,17,.98),rgba(190,0,35,.96) 48%,rgba(35,7,20,.98));
+ border-bottom:1px solid rgba(255,68,92,.48);
+ padding:25px max(18px,calc((100vw - 1100px)/2));
+ box-shadow:0 14px 55px rgba(255,0,42,.16);
+}
+header:after{
+ content:"";position:absolute;right:-5%;top:-145%;width:56%;height:390%;
+ transform:rotate(-23deg);
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.075),transparent);
+ pointer-events:none;
+}
+.brand{position:relative;z-index:1;gap:14px}
+.crest{
+ width:48px;height:48px;border:1px solid rgba(255,255,255,.75);
+ border-radius:14px;background:linear-gradient(145deg,#ff2949,#8d001d);
+ box-shadow:0 0 24px rgba(255,24,56,.4),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.brand h1{font-size:23px;letter-spacing:2.8px;text-shadow:0 2px 18px rgba(255,255,255,.18)}
+.brand p{letter-spacing:2px;font-size:10px;color:#ffd7df}
+main{position:relative;z-index:0;max-width:1120px;margin:30px auto;padding:0 16px 60px}
+.panel{
+ color:#f4f6fb;background:linear-gradient(145deg,rgba(19,25,39,.94),rgba(12,16,27,.96));
+ border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:20px;margin-bottom:18px;
+ box-shadow:0 18px 55px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.035);
+ backdrop-filter:blur(16px);
+}
+.kicker{color:#ff526b;letter-spacing:2px}
+.panel h2{font-size:20px;letter-spacing:.2px;color:#fff}
+.grid{gap:16px}
+.team-card{
+ border:1px solid rgba(255,255,255,.1);border-radius:15px;padding:16px;
+ background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.team-card strong{color:#ff536c;letter-spacing:1.2px}
+.field label{color:#aab4c6;letter-spacing:.45px}
+.field input,.field select{
+ color:#f7f8fc;background:#090e19;border:1px solid rgba(255,255,255,.15);
+ border-radius:11px;outline:none;transition:border-color .18s,box-shadow .18s;
+}
+.field input:focus,.field select:focus{border-color:#ff3455;box-shadow:0 0 0 3px rgba(255,24,56,.15)}
+button{transition:transform .16s,box-shadow .16s,filter .16s}
+button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.primary{
+ color:#fff;background:linear-gradient(110deg,#ff2446,#c9002e);
+ border:1px solid rgba(255,140,158,.35);
+ box-shadow:0 8px 25px rgba(230,0,45,.28),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.primary:active{background:#a90025;transform:translateY(0)}
+.secondary{color:#e8ecf5;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11)}
+.danger{background:rgba(255,30,58,.12);color:#ff8b9d;border:1px solid rgba(255,30,58,.2)}
+small,.muted{color:#9da8bb}
+.pill{color:#d5dbea;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+.scoreboard{
+ position:relative;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 0%,rgba(255,22,56,.22),transparent 60%),linear-gradient(135deg,#151b2a,#090d18);
+ border:1px solid rgba(255,60,88,.28);border-radius:18px;
+ box-shadow:0 16px 48px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.scoreboard:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.035) 50%,transparent 70%)}
+.clubname{color:#f7f8fc}.score{color:#fff;text-shadow:0 0 26px rgba(255,40,72,.28)}
+.status{color:#ff8294}
+.tabs{gap:8px}
+.tab{color:#b7c0d0;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.07)}
+.tab.active{color:#fff;background:linear-gradient(110deg,#ff2446,#b8002a);border-color:rgba(255,100,125,.4);box-shadow:0 5px 18px rgba(230,0,45,.22)}
+.stat{border-color:rgba(255,255,255,.09);color:#e8edf7}
+.bar{background:rgba(255,255,255,.09)}.bar span:first-child{background:linear-gradient(90deg,#ff1838,#ff647b)}.bar span:last-child{background:#8290a8}
+.event{border-color:rgba(255,255,255,.09)}.minute{color:#ff526d}
+.lineup{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border:1px solid rgba(255,255,255,.08)}
+.lineup h3{color:#fff}.player{color:#e3e8f2;border-color:rgba(255,255,255,.08)}
+.notice{background:rgba(255,187,59,.08);border:1px solid rgba(255,187,59,.24);color:#ffd88a}
+footer{color:#8792a7}
+@media(max-width:650px){
+ main{margin:18px auto;padding:0 12px 42px}
+ .panel{padding:15px;border-radius:15px}
+ header{padding:19px 16px}
+ .brand h1{font-size:20px}
+ .brand p{font-size:9px;letter-spacing:1.4px}
+ .scoreboard{padding:17px 12px}
+}
 </style>
 </head>
 <body>
