@@ -370,20 +370,24 @@ async function loadOpenFootballSquad(t){
   if(season!=='2026-27'){t._squadNote='National player pools are available for 2026/27 only. Select the 2026/27 season.';return false;}
   if(Array.isArray(local[t.name])&&local[t.name].length>=11)return applyCachedSource(t.name,'User-imported squad');
   if(Array.isArray(local[t.name+'@'+season+'@full-v2'])&&local[t.name+'@'+season+'@full-v2'].length>=11)return applyCachedSource(t.name+'@'+season+'@full-v2','Cached national squad');
-  let selected=null,source='';
+  let selected=[],source='';
   try{
    const data=await loadNationalSquads();
    const official=data.teams&&data.teams[t.name];
    if(Array.isArray(official)&&official.length>0){selected=official;source='Published senior squad · '+data.season;}
   }catch(error){console.warn('Official national squad snapshot:',error)}
-  if(!selected){
+  try{
    const pool=await loadNationalPool(t.name);
-   if(!Array.isArray(pool.players)||pool.players.length===0)return false;
-   selected=selectNationalPoolSquad(pool.players);
-   if(selected.length===0)return false;
-   source='National player pool · '+pool.season+' · appearance/eligibility records, not an official call-up';
-   t._poolNote='This is a sourced senior-player pool, not an official current call-up. It may include historical appearances and club-nationality records.';
-  }
+   if(Array.isArray(pool.players)&&pool.players.length>0){
+    const broader=selectNationalPoolSquad(pool.players);
+    const seen=new Set(selected.map(p=>String(p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')));
+    const additions=broader.filter(p=>{const key=String(p.name||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true});
+    selected=[...selected,...additions];
+    source+=(source?' + ':'')+'National player pool · '+pool.season;
+    t._poolNote='Complete sourced senior-player pool, including historical international appearances and recorded national-team affiliations. This is not an official current call-up.';
+   }
+  }catch(error){if(!selected.length)throw error;console.warn('Broader national player pool unavailable:',error)}
+  if(selected.length<11)return false;
   const positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
   selected.forEach(p=>{if(p&&p.name&&p.position)positions[p.name]=p.position});
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
@@ -421,7 +425,7 @@ async function loadOpenFootballSquad(t){
    }
   }catch(error){console.warn('Transfermarkt current-club fallback:',error)}
  }
- if(!Array.isArray(selected)||selected.length===0)return false;
+ if(!Array.isArray(selected)||selected.length<11)return false;
  const uniqueNames=[...new Set(selected.map(p=>typeof p==='string'?p:String(p.name||'').trim()).filter(Boolean))];
  const ratings=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}'),positions=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
  selected.forEach(p=>{if(p&&typeof p==='object'&&p.name){if(p.rating!==undefined&&p.rating!==null&&p.rating!==''&&Number.isFinite(Number(p.rating))&&Number(p.rating)>0)ratings[p.name]=Math.max(1,Math.min(99,Number(p.rating)));if(p.position)positions[p.name]=p.position}});
