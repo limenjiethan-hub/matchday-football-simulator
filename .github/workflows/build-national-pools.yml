@@ -36,6 +36,6 @@ jobs:
             echo "National player pools unchanged"
           else
             git commit -m "Build global national-team player pools"
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             git push
           fi
