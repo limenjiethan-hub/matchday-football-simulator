@@ -246,18 +246,28 @@ async function loadPlayerMetrics(){
   let fbrefCount=0,transfermarktCount=0,formCount=0;
   if(fbref){
    for(const [alias,record] of Object.entries(fbref.by_name||{})){
-    const key=normalizePlayerName(alias),rating=Number(record.rating),form=Number(record.form);
-    if(Number.isFinite(rating)&&rating>0){playerRatings[key]=rating;playerRatingSources[key]='FBref';fbrefCount++}
-    if(record.form!==undefined&&record.form!==null&&Number.isFinite(form)){playerForms[key]=form;formCount++}
-    const appearances=Number(record.form_matches);if(Number.isFinite(appearances)&&appearances>0)playerFormMatches[key]=appearances;
+    const aliases=[alias,record.name,record.player_name,...(Array.isArray(record.aliases)?record.aliases:[]),...(Array.isArray(record.alternate_names)?record.alternate_names:[])].filter(Boolean);
+    const rating=Number(record.rating),form=Number(record.form);
+    for(const candidate of aliases){
+     const key=normalizePlayerName(candidate);if(!key)continue;
+     if(Number.isFinite(rating)&&rating>0){playerRatings[key]=rating;playerRatingSources[key]='FBref'}
+     if(record.form!==undefined&&record.form!==null&&Number.isFinite(form)){playerForms[key]=form}
+     const appearances=Number(record.form_matches);if(Number.isFinite(appearances)&&appearances>0)playerFormMatches[key]=appearances;
+    }
+    if(Number.isFinite(rating)&&rating>0)fbrefCount++;
+    if(record.form!==undefined&&record.form!==null&&Number.isFinite(form))formCount++;
    }
   }
   if(transfermarkt){
    const seen=new Set();
    for(const [alias,record] of Object.entries(transfermarkt.by_name||{})){
-    const key=normalizePlayerName(alias),rating=Number(record.rating);
-    if(!key||!Number.isFinite(rating)||rating<=0||playerRatings[key]!==undefined)continue;
-    playerRatings[key]=rating;playerRatingSources[key]=`Transfermarkt ${record.season||'seasonal'}`;seen.add(key);
+    const aliases=[alias,record.name,record.player_name,...(Array.isArray(record.aliases)?record.aliases:[]),...(Array.isArray(record.alternate_names)?record.alternate_names:[])].filter(Boolean);
+    const rating=Number(record.rating);
+    if(!Number.isFinite(rating)||rating<=0)continue;
+    for(const candidate of aliases){
+     const key=normalizePlayerName(candidate);if(!key||playerRatings[key]!==undefined)continue;
+     playerRatings[key]=rating;playerRatingSources[key]=`Transfermarkt ${record.season||'seasonal'}`;seen.add(key);
+    }
    }
    transfermarktCount=seen.size;
   }
