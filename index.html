@@ -347,15 +347,16 @@ const nationalPoolCache={};
 async function loadNationalPool(name){
  const slug=nationalPoolSlug(name);
  if(!nationalPoolCache[slug])nationalPoolCache[slug]=(async()=>{
-  try{
-   const data=await loadNationalPlayerPools();
-   const team=Object.keys(data.teams||{}).find(n=>nationalPoolSlug(n)===slug);
-   const players=team?data.teams[team]:null;
-   if(Array.isArray(players)&&players.length>=11)return {team,season:data.season,players};
-  }catch(error){console.warn('Global national player database:',error)}
-  const response=await fetch('./data/national-pools/'+slug+'.json',{cache:'no-store'});
-  if(!response.ok)throw new Error('No published player pool for '+name+' ('+response.status+').');
-  return response.json();
+  const response=await fetch('./data/national-pools/'+slug+'.json',{cache:'no-store'}).catch(()=>null);
+  if(response&&response.ok){
+   const pool=await response.json();
+   if(Array.isArray(pool.players)&&pool.players.length>=11)return pool;
+  }
+  const data=await loadNationalPlayerPools();
+  const team=Object.keys(data.teams||{}).find(n=>nationalPoolSlug(n)===slug);
+  const players=team?data.teams[team]:null;
+  if(Array.isArray(players)&&players.length>=11)return {team,season:data.season,players};
+  throw new Error('No complete published player pool for '+name+'.');
  })().catch(err=>{delete nationalPoolCache[slug];throw err});
  return nationalPoolCache[slug];
 }
