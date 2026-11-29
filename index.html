@@ -587,7 +587,9 @@ function simulate(h,a,style,knockout){
  }
  function foulEvent(side,minute){
    stats[side].fouls++;
-   const offender=pick(active[side].slice(1)),name=side===0?h.name:a.name;
+   const eligible=active[side].slice(1).filter(p=>normalizePlayerName(p)!=='ivoid');
+   if(!eligible.length)return;
+   const offender=pick(eligible),name=side===0?h.name:a.name;
    const secondYellow=bookings[side][offender]===1&&Math.random()<.045;
    const directRed=!secondYellow&&Math.random()<.012;
    if(secondYellow||directRed){
