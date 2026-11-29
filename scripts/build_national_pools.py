@@ -38,6 +38,7 @@ aliases = {
     "congo":"republicofthecongo", "unitedstatesofamerica":"unitedstates",
     "turkey":"turkiye", "czechrepublic":"czechia", "republicofireland":"ireland",
     "macao":"macau", "southkorea":"korearepublic", "northkorea":"koreademocraticpeoplesrepublic",
+    "micronesia":"federatedstatesofmicronesia",
     "england":"england", "scotland":"scotland", "wales":"wales",
     "northernireland":"northernireland", "kosovo":"kosovo", "curacao":"curacao",
     "hongkong":"hongkong", "russia":"russia", "iran":"iran",
