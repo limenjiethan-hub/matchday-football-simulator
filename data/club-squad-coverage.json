@@ -1,8 +1,8 @@
 {
   "directory_clubs": 2710,
   "transfermarkt_profile_clubs": 10639,
-  "directory_clubs_matching_transfermarkt_profiles": 1547,
+  "directory_clubs_matching_transfermarkt_profiles": 1591,
   "historical_openfootball_clubs": 1519,
   "minimum_directory_clubs_with_any_name_matched_player_source": 1644,
-  "note": "The combined historical/current count is a verified lower bound from the latest coverage build before the most recent alias additions. Transfermarkt records are current-club profile associations, not official matchday squads. Historical OpenFootballBase rosters are the latest available season per club and may not represent current registrations. Clubs without a sourced roster remain unavailable rather than being assigned invented players."
+  "note": "The combined historical/current figure is a verified lower bound from the latest historical coverage build before the newest curated aliases. Transfermarkt records are current-club profile associations, not official matchday squads. Historical OpenFootballBase rosters are the latest available season per club and may not represent current registrations. Clubs without a sourced roster remain unavailable rather than being assigned invented players."
 }
