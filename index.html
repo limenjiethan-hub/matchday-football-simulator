@@ -201,7 +201,7 @@ addReputationTier(94,'Harry Kane|Mohamed Salah|Kevin De Bruyne|Rodri|Lamine Yama
 addReputationTier(92,'William Saliba|Pedri|Federico Valverde|Jamal Musiala|Lautaro Martinez|Antoine Griezmann|Cole Palmer|Raphinha|Bruno Fernandes|Bernardo Silva|Phil Foden|Thibaut Courtois|Alisson|Manuel Neuer|Son Heung-min|Victor Osimhen|Khvicha Kvaratskhelia|Achraf Hakimi|Marquinhos|Ruben Dias|Martin Odegaard|Rodrygo|Nico Williams|Declan Rice');
 addReputationTier(90,'Gabriel Magalhaes|Gabriel Martinelli|Kai Havertz|Martin Zubimendi|Mikel Merino|David Raya|Jurrien Timber|Trent Alexander-Arnold|Virgil van Dijk|Alexis Mac Allister|Dominik Szoboszlai|Luis Diaz|Darwin Nunez|Bruno Guimaraes|Alexander Isak|Anthony Gordon|Sandro Tonali|Enzo Fernandez|Moisés Caicedo|Reece James|Estevao|Joao Pedro|Nicolas Jackson|Rayan Cherki|Michael Olise|Harry Maguire|Mason Mount|Marcus Rashford|Casemiro|Matthijs de Ligt|Joshua Kimmich|Harry Kane|Jamal Musiala|Dayot Upamecano|Alphonso Davies|Vinicius Junior|Federico Dimarco|Nicolo Barella|Hakan Calhanoglu|Paulo Dybala|Rafael Leao|Mike Maignan|Christian Pulisic|Dusan Vlahovic|Dušan Vlahović|Luka Modric|Julián Alvarez|Julian Alvarez|Enzo Maresca');
 addReputationTier(87,'Cody Gakpo|Diogo Jota|Ibrahima Konate|Conor Bradley|Curtis Jones|Mason Greenwood|James Maddison|Dejan Kulusevski|Cristian Romero|Pedro Porro|Guglielmo Vicario|Eberechi Eze|Jean-Philippe Mateta|Adam Wharton|Ismaila Sarr|Morgan Rogers|Ollie Watkins|Youri Tielemans|Emiliano Martinez|Pau Torres|John McGinn|Jack Grealish|Philippe Coutinho|Joao Felix|Joao Cancelo|Riyad Mahrez|Sadio Mane|Ederson|Savinho|Jeremy Doku|Matheus Nunes|Ilkay Gundogan|Frenkie de Jong|Gavi|Ronald Araujo|Jules Kounde|Dani Olmo|Ferran Torres|Marcus Thuram|Benjamin Pavard|Alessandro Bastoni|Denzel Dumfries|Khvicha Kvaratskhelia|Scott McTominay|Romelu Lukaku|Ciro Immobile|Nicolo Zaniolo|Christian Eriksen|Rasmus Hojlund|Alejandro Garnacho|Amad Diallo|Kobbie Mainoo|Noussair Mazraoui|Diogo Dalot|Lisandro Martinez|Andre Onana|Mats Hummels|Serge Gnabry|Leroy Sane|Kingsley Coman|Thomas Muller|Leon Goretzka|Victor Boniface|Granit Xhaka|Xavi Simons|Lois Openda|Benjamin Sesko|Christopher Nkunku|Jonathan David|Moussa Diaby|Serhou Guirassy|Takefusa Kubo|Mikel Oyarzabal|Alexander Sorloth|Isco|Gerard Moreno|Mason Greenwood|Endrick|Gabriel Jesus|Richarlison|James Rodriguez|Luis Suarez|Neymar|Angel Di Maria|Lautaro Martinez|Alexis Sanchez|Enzo Fernandez|Julian Alvarez|Luka Modric|Ivan Perisic|Christian Pulisic|Weston McKennie|Tyler Adams|Christian Romero|Enner Valencia|Son Heung-min|Kim Min-jae|Takefusa Kubo|Kaoru Mitoma|Wataru Endo|Mehdi Taremi|Sardar Azmoun|Achraf Hakimi|Yassine Bounou|Riyad Mahrez|Mohamed Kudus|Thomas Partey|Victor Boniface|Sadio Mane|Kalidou Koulibaly|Edouard Mendy|Mohammed Kudus');
-function estimatedReputationRating(name){return reputationRatings[normalizePlayerName(name)]??45}
+function estimatedReputationRating(name){return reputationRatings[normalizePlayerName(name)]??35}
 function playerRating(name){
  const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
  const key=normalizePlayerName(name);
@@ -290,7 +290,7 @@ async function loadPlayerMetrics(){
  })().catch(err=>{playerMetricsPromise=null;const pill=document.getElementById('performanceCount');if(pill)pill.textContent='Sourced player ratings unavailable';throw err});
  return playerMetricsPromise;
 }
-function playerRatingSource(name){const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';if(playerRatingSources[key])return playerRatingSources[key];return reputationRatings[key]!==undefined?'Reputation estimate':'Baseline estimate'}
+function playerRatingSource(name){const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';if(activeMetricsEnabled&&playerRatings[key]!==undefined)return playerRatingSources[key]||'Sourced metrics';return reputationRatings[key]!==undefined?'Reputation estimate':'Baseline estimate'}
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  const season=t.season||'2026-27';const players=imported[t.name+'@'+season+'@full-v3']||imported[t.name+'@'+season]||imported[t.name];
@@ -529,8 +529,7 @@ function simulate(h,a,style,knockout){
  const ratingCoverage=lineups.map(lines=>lines.slice(0,11).filter(p=>rating(p)!==null).length);
  const averageRating=lines=>{const values=lines.slice(0,11).map(rating).filter(v=>v!==null);return values.length>=8?values.reduce((a,b)=>a+b,0)/values.length:null};
  const hRating=averageRating(lineups[0]),aRating=averageRating(lineups[1]);
- // Only source-supplied or explicitly imported player ratings influence team strength.
- // Missing ratings remain unknown; they are never replaced with fabricated defaults.
+ // Sourced/imported ratings take priority; reputation and baseline estimates fill every remaining player.
  const coverageFactor=Math.min(ratingCoverage[0],ratingCoverage[1])/11;
  const strength=hRating!==null&&aRating!==null?(hRating-aRating)*coverageFactor:0;
  const roster=[lineups[0].slice(),lineups[1].slice()], active=[lineups[0].slice(0,11),lineups[1].slice(0,11)];
