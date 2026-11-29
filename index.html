@@ -233,8 +233,8 @@ function selectStartingXI(players){
  const pool=players.filter(p=>normalizePlayerName(p)!=='ivoid');
  if(pool.filter(p=>posMap[p]).length===0){
   const xi=pool.slice(0,11);
-  if(iv){if(xi.length>=11)xi.splice(1,0,iv);else xi.push(iv)}
-  return [...xi,...pool.slice(11)];
+  if(iv){xi.pop();xi.splice(1,0,iv)}
+  return [...xi,...pool.filter(p=>!xi.includes(p))];
  }
  const groups={GK:[],DF:[],MF:[],FW:[]};
  for(const p of pool)groups[positionGroup(posMap[p])].push(p);
@@ -242,7 +242,7 @@ function selectStartingXI(players){
  for(const g of Object.keys(groups))groups[g].sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  const xi=[...groups.GK.slice(0,1),...groups.DF.slice(0,4),...groups.MF.slice(0,3),...groups.FW.slice(0,3)];
  const used=new Set(xi);for(const p of pool){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
- if(iv){if(xi.length>=11)xi.splice(1,0,iv);else xi.push(iv)}
+ if(iv){xi.pop();xi.splice(1,0,iv)}
  const usedAll=new Set(xi);
  const bench=pool.filter(p=>!usedAll.has(p)).sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  return [...xi,...bench];
