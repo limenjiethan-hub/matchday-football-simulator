@@ -203,6 +203,7 @@ addReputationTier(90,'Gabriel Magalhaes|Gabriel Martinelli|Kai Havertz|Martin Zu
 addReputationTier(87,'Cody Gakpo|Diogo Jota|Ibrahima Konate|Conor Bradley|Curtis Jones|Mason Greenwood|James Maddison|Dejan Kulusevski|Cristian Romero|Pedro Porro|Guglielmo Vicario|Eberechi Eze|Jean-Philippe Mateta|Adam Wharton|Ismaila Sarr|Morgan Rogers|Ollie Watkins|Youri Tielemans|Emiliano Martinez|Pau Torres|John McGinn|Jack Grealish|Philippe Coutinho|Joao Felix|Joao Cancelo|Riyad Mahrez|Sadio Mane|Ederson|Savinho|Jeremy Doku|Matheus Nunes|Ilkay Gundogan|Frenkie de Jong|Gavi|Ronald Araujo|Jules Kounde|Dani Olmo|Ferran Torres|Marcus Thuram|Benjamin Pavard|Alessandro Bastoni|Denzel Dumfries|Khvicha Kvaratskhelia|Scott McTominay|Romelu Lukaku|Ciro Immobile|Nicolo Zaniolo|Christian Eriksen|Rasmus Hojlund|Alejandro Garnacho|Amad Diallo|Kobbie Mainoo|Noussair Mazraoui|Diogo Dalot|Lisandro Martinez|Andre Onana|Mats Hummels|Serge Gnabry|Leroy Sane|Kingsley Coman|Thomas Muller|Leon Goretzka|Victor Boniface|Granit Xhaka|Xavi Simons|Lois Openda|Benjamin Sesko|Christopher Nkunku|Jonathan David|Moussa Diaby|Serhou Guirassy|Takefusa Kubo|Mikel Oyarzabal|Alexander Sorloth|Isco|Gerard Moreno|Mason Greenwood|Endrick|Gabriel Jesus|Richarlison|James Rodriguez|Luis Suarez|Neymar|Angel Di Maria|Lautaro Martinez|Alexis Sanchez|Enzo Fernandez|Julian Alvarez|Luka Modric|Ivan Perisic|Christian Pulisic|Weston McKennie|Tyler Adams|Christian Romero|Enner Valencia|Son Heung-min|Kim Min-jae|Takefusa Kubo|Kaoru Mitoma|Wataru Endo|Mehdi Taremi|Sardar Azmoun|Achraf Hakimi|Yassine Bounou|Riyad Mahrez|Mohamed Kudus|Thomas Partey|Victor Boniface|Sadio Mane|Kalidou Koulibaly|Edouard Mendy|Mohammed Kudus');
 function estimatedReputationRating(name){return reputationRatings[normalizePlayerName(name)]??35}
 function playerRating(name){
+ if(normalizePlayerName(name)==='ivoid')return 99;
  const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
  const key=normalizePlayerName(name);
  const raw=saved[name]??saved[key]??(activeMetricsEnabled?playerRatings[key]:undefined);
@@ -228,15 +229,22 @@ function positionIcon(name){
 }
 function selectStartingXI(players){
  const posMap=JSON.parse(localStorage.getItem('matchdayPlayerPositions')||'{}');
- const saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');
- if(players.filter(p=>posMap[p]).length===0)return players;
+ const iv=players.find(p=>normalizePlayerName(p)==='ivoid');
+ const pool=players.filter(p=>normalizePlayerName(p)!=='ivoid');
+ if(pool.filter(p=>posMap[p]).length===0){
+  const xi=pool.slice(0,11);
+  if(iv){if(xi.length>=11)xi.splice(1,0,iv);else xi.push(iv)}
+  return [...xi,...pool.slice(11)];
+ }
  const groups={GK:[],DF:[],MF:[],FW:[]};
- for(const p of players)groups[positionGroup(posMap[p])].push(p);
+ for(const p of pool)groups[positionGroup(posMap[p])].push(p);
  const strength=p=>playerStrength(p);
  for(const g of Object.keys(groups))groups[g].sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  const xi=[...groups.GK.slice(0,1),...groups.DF.slice(0,4),...groups.MF.slice(0,3),...groups.FW.slice(0,3)];
- const used=new Set(xi);for(const p of players){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
- const bench=players.filter(p=>!used.has(p)).sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
+ const used=new Set(xi);for(const p of pool){if(xi.length>=11)break;if(!used.has(p)){xi.push(p);used.add(p)}}
+ if(iv){if(xi.length>=11)xi.splice(1,0,iv);else xi.push(iv)}
+ const usedAll=new Set(xi);
+ const bench=pool.filter(p=>!usedAll.has(p)).sort((a,b)=>{const ra=strength(a),rb=strength(b);if(ra===null&&rb===null)return 0;if(ra===null)return 1;if(rb===null)return -1;return rb-ra});
  return [...xi,...bench];
 }
 
@@ -290,7 +298,8 @@ async function loadPlayerMetrics(){
  })().catch(err=>{playerMetricsPromise=null;const pill=document.getElementById('performanceCount');if(pill)pill.textContent='Sourced player ratings unavailable';throw err});
  return playerMetricsPromise;
 }
-function playerRatingSource(name){const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';if(activeMetricsEnabled&&playerRatings[key]!==undefined)return playerRatingSources[key]||'Sourced metrics';return reputationRatings[key]!==undefined?'Reputation estimate':'Baseline estimate'}
+function playerRatingSource(name){if(normalizePlayerName(name)==='ivoid')return 'I. Void special rating';const key=normalizePlayerName(name),saved=JSON.parse(localStorage.getItem('matchdayPlayerRatings')||'{}');if(saved[name]!==undefined||saved[key]!==undefined)return 'Imported';if(activeMetricsEnabled&&playerRatings[key]!==undefined)return playerRatingSources[key]||'Sourced metrics';return reputationRatings[key]!==undefined?'Reputation estimate':'Baseline estimate'}
+function isIvoidTeam(t){const name=normalizePlayerName(t&&t.name);return name==='arsenal'||name==='arsenalfc'||name==='england'}
 function squad(t){
  const imported=JSON.parse(localStorage.getItem('matchdaySquads')||'{}');
  const season=t.season||'2026-27';const players=imported[t.name+'@'+season+'@full-v3']||imported[t.name+'@'+season]||imported[t.name];
@@ -304,6 +313,8 @@ function squad(t){
    if(name&&(p.position||p.pos))positions[name]=p.position||p.pos;
    return name;
   }).filter(Boolean);
+  if(isIvoidTeam(t)&&!clean.some(p=>normalizePlayerName(p)==='ivoid'))clean.push('I. Void');
+  ratings['I. Void']=99;positions['I. Void']='MF';
   localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
   return clean;
@@ -565,8 +576,9 @@ function simulate(h,a,style,knockout){
  }
  function sub(side,minute,injury=false){
    if(usedSubs[side]>=5||roster[side].length<=11)return false;
-   const candidates=active[side].slice(1);
-   const off=injury?pick(candidates):pick(candidates.slice(2));
+   const candidates=active[side].slice(1).filter(p=>normalizePlayerName(p)!=='ivoid');
+   if(!candidates.length)return false;
+   const off=injury?pick(candidates):pick(candidates.slice(2).length?candidates.slice(2):candidates);
    const idx=active[side].indexOf(off),on=roster[side][11+usedSubs[side]];
    if(!on)return false;
    active[side][idx]=on;usedSubs[side]++;stats[side].subs++;
@@ -602,8 +614,8 @@ function simulate(h,a,style,knockout){
      if(Math.random()<.19)foulEvent(side,minute);
      if(Math.random()<.028){stats[side].offsides++;add(minute,side,'🚩','Offside · '+(side===0?h:a).name,'Attacking player caught offside','offside')}
      if(Math.random()<.28){const p=player(side);stats[side].tackles++;add(minute,side,'🛡️','Tackle · '+p,'Challenge wins possession','tackle')}
-     if(minute>48&&minute<89&&Math.random()<.012&&!injured[side]){
-       const hurt=pick(active[side].slice(1));injured[side]=true;
+     if(minute>48&&minute<89&&Math.random()<.012&&!injured[side]&&active[side].slice(1).some(p=>normalizePlayerName(p)!=='ivoid')){
+       const hurt=pick(active[side].slice(1).filter(p=>normalizePlayerName(p)!=='ivoid'));injured[side]=true;
        add(minute,side,'🩹','Injury · '+hurt,'Player cannot continue and is withdrawn','injury');
        const idx=active[side].indexOf(hurt);
        if(idx>0&&usedSubs[side]<5&&roster[side][11+usedSubs[side]]){
