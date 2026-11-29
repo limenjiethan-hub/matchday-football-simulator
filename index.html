@@ -314,7 +314,7 @@ function squad(t){
    return name;
   }).filter(Boolean);
   if(isIvoidTeam(t)&&!clean.some(p=>normalizePlayerName(p)==='ivoid'))clean.push('I. Void');
-  ratings['I. Void']=99;positions['I. Void']='MF';
+  ratings['I. Void']=99;positions['I. Void']='FW';
   localStorage.setItem('matchdayPlayerRatings',JSON.stringify(ratings));
   localStorage.setItem('matchdayPlayerPositions',JSON.stringify(positions));
   return clean;
