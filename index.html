@@ -331,10 +331,24 @@ function clubKey(s){
 }
 let nationalSquadPromise=null;
 function nationalPoolSlug(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+let nationalPlayerPoolsPromise=null;
+function loadNationalPlayerPools(){
+ if(!nationalPlayerPoolsPromise)nationalPlayerPoolsPromise=fetch('./data/national-player-pools-2026-27.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Global national player database unavailable ('+r.status+').');return r.json()}).catch(err=>{nationalPlayerPoolsPromise=null;throw err});
+ return nationalPlayerPoolsPromise;
+}
 const nationalPoolCache={};
 async function loadNationalPool(name){
  const slug=nationalPoolSlug(name);
- if(!nationalPoolCache[slug])nationalPoolCache[slug]=fetch('./data/national-pools/'+slug+'.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('No published player pool for '+name+' ('+r.status+').');return r.json()}).catch(err=>{delete nationalPoolCache[slug];throw err});
+ if(!nationalPoolCache[slug])nationalPoolCache[slug]=(async()=>{
+  try{
+   const data=await loadNationalPlayerPools();
+   const team=Object.keys(data.teams||{}).find(n=>nationalPoolSlug(n)===slug);
+   if(team)return {team,season:data.season,players:data.teams[team]};
+  }catch(error){console.warn('Global national player database:',error)}
+  const response=await fetch('./data/national-pools/'+slug+'.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('No published player pool for '+name+' ('+response.status+').');
+  return response.json();
+ })().catch(err=>{delete nationalPoolCache[slug];throw err});
  return nationalPoolCache[slug];
 }
 function poolSourcePriority(p){const s=String(p.source||'');if(s.includes('Wikipedia national-team'))return 0;if(s.includes('current national-team affiliation'))return 1;if(s.includes('11footy recorded national-team'))return 2;if(s.includes('country of citizenship'))return 3;if(s.includes('supplemental profile citizenship'))return 4;if(s.includes('club nationality'))return 5;if(s.includes('birthplace')||s.includes('born in this country'))return 6;return 7}
