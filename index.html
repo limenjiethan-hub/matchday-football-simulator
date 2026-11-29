@@ -194,7 +194,7 @@ document.getElementById('csv').onchange=async e=>{const file=e.target.files[0];i
 function normalizePlayerName(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 let activeMetricsEnabled=false;
 const reputationRatings={};
-function addReputationTier(score,names){for(const name of names.split('|')){const key=normalizePlayerName(name);if(key)reputationRatings[key]=score}}
+function addReputationTier(score,names){for(const name of names.split('|')){const key=normalizePlayerName(name);if(key&&reputationRatings[key]===undefined)reputationRatings[key]=score}}
 addReputationTier(98,'Lionel Messi|Cristiano Ronaldo');
 addReputationTier(96,'Kylian Mbappe|Erling Haaland|Jude Bellingham|Vinicius Junior');
 addReputationTier(94,'Harry Kane|Mohamed Salah|Kevin De Bruyne|Rodri|Lamine Yamal|Bukayo Saka|Declan Rice|Robert Lewandowski|Virgil van Dijk|Ousmane Dembele|Florian Wirtz');
